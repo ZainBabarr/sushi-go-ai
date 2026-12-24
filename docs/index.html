@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sushi Go! AI</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #ef6a5b; --bg-dark: #d6493d; --yellow: #ffd23f; --orange: #f7941d;
+          --panel: rgba(120, 20, 15, .22); --line: rgba(255, 210, 63, .45); --text: #fffaf2; --muted: #ffe3d6;
+          --head: 'Poppins', system-ui, sans-serif; --body: 'Times New Roman', Times, serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: var(--body); color: var(--text); font-size: 15px; overflow: hidden;
+         background: var(--bg);
+         display: flex; flex-direction: column; }
+  h1, h2, .scoreboard th, button, .card .n, .card .cnt, .pts { font-family: var(--head); }
+  button { font: inherit; font-family: var(--head); }
+  .muted { color: var(--muted); }
+
+  /* ---------- header ---------- */
+  header { text-align: center; padding: 10px 0 0; position: relative; flex: none; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; color: var(--yellow); letter-spacing: -.3px;
+       text-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .controls { margin-top: 6px; display: flex; gap: 8px; justify-content: center; align-items: center; }
+  .btn { background: var(--orange); color: #fff; border: 3px solid #2a1a12; box-shadow: 3px 3px 0 #2a1a12; border-radius: 0; padding: 6px 16px; cursor: pointer; font-weight: 600; }
+  .btn:hover { background: #ffa531; }
+  .btn:active { transform: translate(3px, 3px); box-shadow: none; }
+  .btn.big { font-size: 18px; padding: 10px 28px; }
+  .start { font-family: var(--head); text-align: center; background: rgba(120, 20, 15, .28); border: 3px solid var(--yellow);
+           box-shadow: 6px 6px 0 rgba(90, 15, 8, .55); padding: 28px 36px; }
+  .start .btn.big { font-size: 22px; padding: 14px 48px; }
+  .start .counts { display: flex; gap: 10px; justify-content: center; margin-top: 22px; }
+  .start .hint { font-family: var(--body); color: var(--muted); font-size: 15px; margin-top: 14px; }
+  .count { background: rgba(0,0,0,.15); border: 3px solid transparent; color: var(--text); border-radius: 0;
+           padding: 5px 12px; cursor: pointer; font-weight: 600; }
+  .count.on { border-color: var(--yellow); color: var(--yellow); background: rgba(0,0,0,.25); }
+
+  .scoreboard { position: absolute; top: 10px; right: 16px; background: var(--panel); border: 3px solid var(--yellow); box-shadow: 4px 4px 0 rgba(90, 15, 8, .55);
+                border-radius: 0; padding: 6px 8px; font-size: 14px; }
+  .scoreboard table { border-collapse: collapse; }
+  .scoreboard th, .scoreboard td { padding: 2px 7px; text-align: right; }
+  .scoreboard th { color: var(--yellow); font-weight: 600; font-size: 12px; }
+  .scoreboard td:first-child, .scoreboard th:first-child { text-align: left; }
+  .scoreboard tr.you td { color: var(--yellow); font-weight: 700; }
+  .scoreboard .total { font-weight: 700; }
+  .scoreboard .live { opacity: .75; }
+
+  /* ---------- table ---------- */
+  .table { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 8px 16px 12px;
+           grid-template-columns: 1fr 1.5fr 1fr; grid-template-rows: auto 1fr auto;
+           grid-template-areas: "left top right" "left center right" "you you you"; }
+  .seat { background: var(--panel); border: 3px solid #fffaf2; border-radius: 0; padding: 8px 10px; }
+  .seat-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .seat h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .seat .sub { font-size: 12px; color: var(--muted); }
+  .pts { color: var(--yellow); font-weight: 700; font-size: 15px; }
+  .pos-left { grid-area: left; align-self: center; }
+  .pos-right { grid-area: right; align-self: center; }
+  .pos-top { grid-area: top; justify-self: center; width: min(520px, 100%); }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; min-height: 58px; align-items: center; margin-top: 6px; }
+  .pick { margin-top: 6px; font-size: 13px; text-align: center; color: var(--muted); }
+  .pick b { color: var(--yellow); }
+  .pick .alts { font-size: 12px; opacity: .85; margin-top: 1px; }
+
+  .center { grid-area: center; display: grid; place-items: center; text-align: center; min-height: 0; }
+  .hub { font-family: var(--head); background: rgba(120, 20, 15, .28); border: 3px solid var(--yellow);
+         border-radius: 0; padding: 14px 26px; min-width: 260px; box-shadow: 4px 4px 0 rgba(90, 15, 8, .55); }
+  .hub .label { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .dots { display: flex; gap: 8px; justify-content: center; margin: 6px 0 2px; }
+  .dot { width: 30px; height: 30px; border-radius: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700;
+         border: 2px solid rgba(255, 210, 63, .5); color: var(--muted); }
+  .dot.done { background: var(--yellow); border-color: var(--yellow); color: #8a2a14; }
+  .dot.now { border-color: var(--yellow); color: var(--yellow); box-shadow: 4px 4px 0 rgba(90, 15, 8, .55); }
+  .turn { font-size: 13px; color: var(--muted); }
+  .passing { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: 14px; font-weight: 600; }
+  .passing .arrow { font-size: 26px; color: var(--yellow); line-height: 1; display: inline-block; }
+  .hub.flash .arrow { animation: spin .6s ease; }
+  @keyframes spin { from { transform: rotate(0); color: var(--orange); } to { transform: rotate(-360deg); } }
+  .passing b { color: var(--yellow); }
+  .result { font-size: 22px; color: var(--yellow); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .chip { background: rgba(255, 250, 242, .95); color: #8a2a14; border-radius: 0; border: 2px solid #2a1a12; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+  .chip.you { background: var(--yellow); }
+  .divider { height: 1px; background: rgba(255, 210, 63, .35); margin: 10px 0; }
+
+  .seat.you { grid-area: you; justify-self: center; width: min(860px, 100%); border: 3px solid var(--yellow); }
+  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+  .hand.arrive { animation: arrive .4s ease; }
+  @keyframes arrive { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ---------- cards ---------- */
+  .card { position: relative; border-radius: 0; border: 2px solid #2a1a12; color: #2a1a12;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+          box-shadow: 4px 4px 0 rgba(90, 15, 8, .55); flex: none; padding: 2px; }
+  .card .e { line-height: 1; white-space: nowrap; }
+  .card .n { font-weight: 600; line-height: 1.1; }
+  .card .r { color: #6a5045; }
+  .card .cnt { position: absolute; top: -8px; right: -8px; background: #2a1a12; color: var(--yellow); font-size: 10px; font-weight: 700;
+               border-radius: 0; padding: 1px 5px; border: 1px solid #2a1a12; }
+  .card.sm { width: 46px; height: 56px; } .card.sm .e { font-size: 18px; } .card.sm .n { font-size: 8.5px; margin-top: 3px; }
+  .card.lg { width: 74px; height: 100px; cursor: pointer; transition: transform .12s ease; }
+  .card.lg .e { font-size: 28px; } .card.lg .n { font-size: 11px; margin-top: 5px; } .card.lg .r { font-size: 9.5px; margin-top: 2px; }
+  .card.lg:hover:not([disabled]) { transform: translate(-3px, -3px); box-shadow: 7px 7px 0 rgba(90, 15, 8, .55); }
+  .card.lg[disabled] { cursor: default; opacity: .6; }
+  .card.hl { outline: 4px solid var(--yellow); outline-offset: 0; }
+  .empty { font-size: 13px; color: var(--muted); }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .scoreboard { position: static; display: inline-block; margin-top: 8px; }
+    .table { grid-template-columns: 1fr; grid-template-areas: "top" "left" "right" "center" "you"; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Sushi Go! AI</h1>
+    <div class="controls" id="controls"></div>
+    <div class="scoreboard" id="scoreboard" hidden></div>
+  </header>
+  <main class="table" id="table"></main>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+// Keyed by the card's NAME from the server (sushigo/cards.py), never by number.
+const LOOK = {
+  TEMPURA:       ['🍤', 'Tempura',  '#f3d4f0', 'Pair = 5'],
+  SASHIMI:       ['🐟', 'Sashimi',  '#d4ecc6', '3 = 10'],
+  DUMPLING:      ['🥟', 'Dumpling', '#d3e1fa', '1 3 6 10 15'],
+  MAKI_1:        ['🍥', 'Maki ×1',  '#fbd3cd', '1 roll'],
+  MAKI_2:        ['🍥', 'Maki ×2',  '#fbd3cd', '2 rolls'],
+  MAKI_3:        ['🍥', 'Maki ×3',  '#fbd3cd', '3 rolls'],
+  EGG:           ['🍳', 'Egg',      '#fdeeb5', '1 pt'],
+  SALMON:        ['🍣', 'Salmon',   '#fdeeb5', '2 pts'],
+  SQUID:         ['🦑', 'Squid',    '#fdeeb5', '3 pts'],
+  PUDDING:       ['🍮', 'Pudding',  '#f4dcc3', 'end: most +6'],
+  WASABI:        ['🌿', 'Wasabi',   '#c9eedc', 'next nigiri ×3'],
+  WASABI_EGG:    ['🍳🌿', 'Egg',    '#c9eedc', '3 pts'],
+  WASABI_SALMON: ['🍣🌿', 'Salmon', '#c9eedc', '6 pts'],
+  WASABI_SQUID:  ['🦑🌿', 'Squid',  '#c9eedc', '9 pts'],
+}
+const POSITIONS = { 2: ['top'], 3: ['left', 'right'], 4: ['left', 'top', 'right'] }
+
+let NAMES = {}, AVAILABLE = [2], players = 2
+let gameId = null, state = null, lastTurn = null, lastRound = null, busy = false
+const $ = id => document.getElementById(id)
+const look = id => LOOK[NAMES[id]]
+
+// the game and the AI run right here in the browser (engine.js), no server needed
+
+// ---------------------------------------------------------------- pieces
+function cardHTML(id, size, count, hl) {
+  const [e, n, color, rule] = look(id)
+  return `<div class="card ${size}${hl ? ' hl' : ''}" style="background:${color}" title="${n}: ${rule}">
+    <span class="e">${e}</span><span class="n">${n}</span>${count > 1 ? `<span class="cnt">×${count}</span>` : ''}</div>`
+}
+
+function playedRow(counts, highlight) {
+  const html = counts.map((n, id) => n ? cardHTML(id, 'sm', n, id === highlight) : '').join('')
+  return `<div class="row">${html || '<span class="empty">nothing played yet</span>'}</div>`
+}
+
+function pickLine(seat) {
+  if (!lastTurn) return ''
+  const card = lastTurn.picks[seat]
+  const opts = lastTurn.thinking[seat]
+  const p = opts.find(o => o.card === card).p
+  const alts = opts.filter(o => o.card !== card && o.p >= 0.01).sort((a, b) => b.p - a.p).slice(0, 3)
+    .map(o => `${look(o.card)[1]} ${Math.round(o.p * 100)}%`).join(', ')
+  return `<div class="pick">took <b>${look(card)[0]} ${look(card)[1]}</b> · ${Math.round(p * 100)}% sure
+    ${alts ? `<div class="alts">also considered: ${alts}</div>` : ''}</div>`
+}
+
+function seatHTML(p, pos) {
+  return `<section class="seat pos-${pos}">
+    <div class="seat-head"><h2>${p.name} <span class="sub">· ${p.hand_size} cards in hand</span></h2>
+      <span class="pts">${p.score} pts</span></div>
+    ${playedRow(p.played, lastTurn ? lastTurn.picks[p.seat] : null)}
+    ${pickLine(p.seat)}
+  </section>`
+}
+
+function scoreboardHTML() {
+  const rows = state.players.slice().sort((a, b) => (b.is_you - a.is_you) || a.name.localeCompare(b.name))
+  const rr = state.round_results
+  const cell = (r, seat) => {
+    if (r < rr.length) { const x = rr[r].players[seat]; return x.own + x.maki }
+    if (r === rr.length && !state.over) return `<span class="live">${state.players[seat].round_points}</span>`
+    return ''
+  }
+  return `<table><tr><th>Player</th><th>R1</th><th>R2</th><th>R3</th><th>🍮</th><th>Total</th></tr>
+    ${rows.map(p => `<tr class="${p.is_you ? 'you' : ''}"><td>${p.name}</td>
+      ${[0, 1, 2].map(r => `<td>${cell(r, p.seat)}</td>`).join('')}
+      <td>${rr.length === 3 ? rr[2].players[p.seat].pudding : ''}</td><td class="total">${p.score}</td></tr>`).join('')}</table>`
+}
+
+const HAND_SIZE = { 2: 10, 3: 9, 4: 8 }
+
+function centerHTML() {
+  const n = state.n_players
+  const ranking = ps => ps.slice().sort((a, b) => b.score - a.score)
+  if (state.over) {
+    const title = state.winner === 'You' ? 'You win! 🎉' : state.winner === 'draw' ? "It's a draw" : `${state.winner} wins`
+    return `<div class="hub"><div class="label">Final result</div><div class="result">${title}</div>
+      <div class="chips">${ranking(state.players).map(p => `<span class="chip${p.is_you ? ' you' : ''}">${p.name} ${p.score}</span>`).join('')}</div>
+      <div class="divider"></div><button class="btn" onclick="newGame()">Play again</button></div>`
+  }
+  const dots = [1, 2, 3].map(r => `<span class="dot ${r < state.round ? 'done' : r === state.round ? 'now' : ''}">${r}</span>`).join('')
+  const turn = HAND_SIZE[n] - state.hand.reduce((a, b) => a + b, 0) + 1
+  let result = ''
+  if (lastRound) {
+    const gains = lastRound.players.slice().sort((a, b) => b.total - a.total)
+      .map(x => `<span class="chip${x.seat === state.you ? ' you' : ''}">${state.players[x.seat].name} +${x.total}</span>`).join('')
+    result = `<div class="label">Round ${lastRound.round} result</div><div class="chips">${gains}</div><div class="divider"></div>`
+  }
+  return `<div class="hub" id="hub">${result}
+    <div class="label">Round</div><div class="dots">${dots}</div>
+    <div class="turn">Pick ${turn} of ${HAND_SIZE[n]}</div>
+    <div class="passing"><span class="arrow">↺</span>Pass to <b>${state.players[(state.you + 1) % n].name}</b></div></div>`
+}
+
+// ---------------------------------------------------------------- screens
+function renderControls() {
+  // the header only has "New game" during a game; the start screen has everything else
+  $('controls').innerHTML = gameId ? `<button class="btn" id="new">New game</button>` : ''
+  if ($('new')) $('new').onclick = () => { gameId = null; state = null; $('scoreboard').hidden = true; renderControls(); renderStart() }
+}
+
+function renderStart() {
+  const counts = AVAILABLE.map(n => `<button class="count${n === players ? ' on' : ''}" data-n="${n}">${n} players</button>`).join('')
+  $('table').innerHTML = `<section class="center"><div class="start">
+    <button class="btn big" id="start">Start game</button>
+    <div class="counts">${counts}</div>
+    <div class="hint">All opponents are trained AIs</div></div></section>`
+  $('start').onclick = newGame
+  $('table').querySelectorAll('.count').forEach(b => b.onclick = () => { players = +b.dataset.n; renderStart() })
+}
+
+function render(arrived = false) {
+  const n = state.n_players, you = state.players[state.you]
+  const order = Array.from({ length: n - 1 }, (_, k) => (state.you + k + 1) % n)   // clockwise from you
+  const ais = order.map((seat, i) => seatHTML(state.players[seat], POSITIONS[n][i])).join('')
+  const hand = state.hand.map((c, id) => c
+    ? `<button class="card lg" style="background:${look(id)[2]}" data-id="${id}" ${busy || state.over ? 'disabled' : ''}
+         title="${look(id)[1]}: ${look(id)[3]}"><span class="e">${look(id)[0]}</span><span class="n">${look(id)[1]}</span>
+         <span class="r">${look(id)[3]}</span>${c > 1 ? `<span class="cnt">×${c}</span>` : ''}</button>` : '').join('')
+
+  $('table').innerHTML = ais + `<section class="center">${centerHTML()}</section>
+    <section class="seat you">
+      <div class="seat-head"><h2>You</h2><span class="pts">${you.score} pts</span></div>
+      ${playedRow(you.played, lastTurn ? lastTurn.picks[state.you] : null)}
+      <div class="hand ${arrived ? 'arrive' : ''}">${hand || ''}</div>
+    </section>`
+  $('table').querySelectorAll('.hand button').forEach(b => b.onclick = () => play(+b.dataset.id))
+  if (arrived && $('hub')) $('hub').classList.add('flash')
+  $('scoreboard').hidden = false
+  $('scoreboard').innerHTML = scoreboardHTML()
+}
+
+// ---------------------------------------------------------------- game flow
+async function newGame() {
+  try {
+    const data = SushiGo.newGame(players)
+    gameId = 'local'; state = data.state; lastTurn = null; lastRound = null
+    renderControls(); render()
+  } catch (e) { alert(e.message) }
+}
+
+async function play(card) {
+  if (busy) return
+  busy = true
+  try {
+    const data = SushiGo.play(card)
+    state = data.state
+    // a finished round shows its result in the middle until your first pick of the next round
+    if (data.round_end) { lastRound = data.round_end; lastTurn = null }
+    else { lastTurn = data.turn; lastRound = null }
+    busy = false
+    render(true)
+  } catch (e) { busy = false; alert(e.message); render() }
+}
+
+;(async () => {
+  try {
+    NAMES = SushiGo.cards; AVAILABLE = SushiGo.players; players = AVAILABLE[0]
+  } catch (e) { $('table').innerHTML = `<section class="center">${e.message}</section>` }
+  renderControls(); renderStart()
+})()
+</script>
+</body>
+</html>
