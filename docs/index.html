@@ -60,7 +60,7 @@
   header .btns { display: flex; gap: 10px; }
 
   /* ---------- title screen ---------- */
-  .title { height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; padding: 34px 16px 18px; }
+  .title { height: 100%; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; padding: 34px 16px 18px; }
   .big-logo { font-family: var(--head); font-weight: 700; font-size: clamp(56px, 10vw, 112px); line-height: .95; text-align: center;
               color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-shadow: 0 8px 0 var(--ink); margin: 0;
               transform: rotate(-3deg); }
@@ -69,7 +69,7 @@
                   border: 5px solid var(--ink); border-radius: 22px; font-size: .5em; padding: 2px 18px 6px; vertical-align: middle;
                   transform: rotate(6deg) translateY(-8px); box-shadow: 0 6px 0 var(--ink); margin-left: 8px; }
   .tagline { color: #fff; font-size: 18px; margin: 18px 0 0; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
-  .belt { width: 100vw; margin: 24px 0 26px; background: #3a2d52; border-top: 4px solid var(--ink); border-bottom: 4px solid var(--ink);
+  .belt { width: calc(100% + 32px); margin: 24px -16px 26px; background: #3a2d52; border-top: 4px solid var(--ink); border-bottom: 4px solid var(--ink);
           overflow: hidden; height: 74px; position: relative; flex: none; }
   .belt::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.08) 46px 50px); }
   .belt .track { display: flex; gap: 26px; position: absolute; top: 7px; left: 0; animation: belt 28s linear infinite; }
@@ -351,7 +351,8 @@ function toggleGuide() {
 function renderMenu() {
   mode = 'menu'; match = null; lastTurn = null; lastRound = null; sel = null
   const joinCode = new URLSearchParams(location.search).get('room') || ''
-  const belt = BELT.concat(BELT, BELT, BELT).map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
+  const belt = BELT.concat(BELT, BELT, BELT, BELT, BELT)   // two identical halves, wide enough for big screens
+   .map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
   const counts = [2, 3, 4, 5].filter(n => SushiGo.players.includes(n))
     .map(n => `<button class="count${n === players ? ' on' : ''}" data-n="${n}">${n}<small>players</small></button>`).join('')
   const online = net ? `
