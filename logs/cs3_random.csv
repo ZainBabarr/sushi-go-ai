@@ -1,0 +1,4 @@
+steps,win_vs_random,diff_vs_random,win_vs_greedy,diff_vs_greedy
+100000,0.975,17.26,0.9,10.54
+200000,0.985,18.995,0.935,11.345
+300000,0.965,18.77,0.96,12.63

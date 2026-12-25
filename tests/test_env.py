@@ -2,20 +2,21 @@ import numpy as np
 from gymnasium.utils.env_checker import check_env
 
 from sushigo.bots import RandomBot, GreedyBot
-from sushigo.env import SushiGoEnv
+from sushigo.cards import Card, NUM_CARD_TYPES, PLAYED_SIZE
+from sushigo.env import SushiGoEnv, KEEP
 
 
 def play_episode(env, seed):
     obs, _ = env.reset(seed=seed)
     rng = np.random.default_rng(seed)
-    total, steps, done = 0.0, 0, False
+    total, turns, done = 0.0, 0, False
     while not done:
         legal = np.flatnonzero(env.action_masks())
         obs, reward, done, _, info = env.step(rng.choice(legal))
         assert env.observation_space.contains(obs)
         total += reward
-        steps += 1
-    return total, steps, info
+        turns += env.pending is None              # a turn ends when no question is open
+    return total, turns, info
 
 
 def test_passes_gymnasium_checker():
@@ -38,7 +39,7 @@ def test_three_players():
 def test_mask_matches_hand():
     env = SushiGoEnv([RandomBot(0)])
     env.reset(seed=0)
-    assert env.action_masks().tolist() == [c > 0 for c in env.game.hands[0]]
+    assert env.action_masks().tolist() == [c > 0 for c in env.game.hands[0]] + [False]
 
 
 def test_known_hand_is_exact_in_two_player():
@@ -49,6 +50,8 @@ def test_known_hand_is_exact_in_two_player():
     rng = np.random.default_rng(0)
     for _ in range(9):                       # stay inside round 1
         env.step(rng.choice(np.flatnonzero(env.action_masks())))
+        if env.pending is not None:          # answer the chopsticks question too
+            env.step(rng.choice(np.flatnonzero(env.action_masks())))
         assert env.known[0][1] == env.game.hands[1]    # what I know about them
         assert env.known[1][0] == env.game.hands[0]    # what they know about me
 
@@ -57,8 +60,8 @@ def test_no_tracking_hides_known_hands():
     env = SushiGoEnv([RandomBot(0)], track_hands=False)
     env.reset(seed=0)
     env.step(int(np.flatnonzero(env.action_masks())[0]))
-    start = 11 + 14 + 14                      # my hand + my played + opp played
-    assert not env.obs_for(0)[start:start + 11].any()
+    start = NUM_CARD_TYPES + 2 * PLAYED_SIZE  # my hand + my played + opp played
+    assert not env.obs_for(0)[start:start + NUM_CARD_TYPES].any()
 
 
 def test_reset_is_reproducible():
@@ -91,7 +94,47 @@ def test_round_rewards_arrive_each_round():
     nonzero_steps, done, step = [], False, 0
     while not done:
         _, r, done, _, _ = env.step(rng.choice(np.flatnonzero(env.action_masks())))
-        step += 1
+        step += env.pending is None
         if r != 0:
             nonzero_steps.append(step)
     assert set(nonzero_steps) <= {10, 20, 30}
+
+
+def test_five_players():
+    env = SushiGoEnv([RandomBot(i) for i in range(4)])
+    _, turns, info = play_episode(env, seed=1)
+    assert turns == 21 and len(info["scores"]) == 5
+
+
+def test_chopsticks_question():
+    env = SushiGoEnv([RandomBot(0)])
+    env.reset(seed=0)
+    g = env.game
+    g.played[0][Card.CHOPSTICKS] = 1
+    g.hands[0] = [0] * NUM_CARD_TYPES
+    g.hands[0][Card.WASABI] = 1
+    g.hands[0][Card.SQUID] = 1
+    g.hands[1] = [0] * NUM_CARD_TYPES
+    g.hands[1][Card.EGG] = 2
+    obs, r, done, _, _ = env.step(Card.WASABI)
+    assert env.pending == Card.WASABI and r == 0 and not done
+    assert obs[-NUM_CARD_TYPES - 1] == 1.0                     # question flag
+    assert obs[-NUM_CARD_TYPES + Card.WASABI] == 1.0           # shows the first card
+    mask = env.action_masks()
+    assert mask[KEEP] and mask[Card.SQUID] and not mask[Card.WASABI]
+    env.step(Card.SQUID)
+    assert env.pending is None
+    assert g.played[0][14] == 1                                 # squid on wasabi
+    assert g.hands[1][Card.CHOPSTICKS] == 1                     # chopsticks passed on
+
+
+def test_keep_plays_one_card():
+    env = SushiGoEnv([RandomBot(0)])
+    env.reset(seed=0)
+    g = env.game
+    g.played[0][Card.CHOPSTICKS] = 1
+    before = sum(g.hands[0])
+    env.step(int(np.flatnonzero(env.action_masks())[0]))
+    env.step(KEEP)
+    assert g.played[0][Card.CHOPSTICKS] == 1
+    assert sum(g.hands[1]) == before - 1

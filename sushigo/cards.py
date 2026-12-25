@@ -11,51 +11,37 @@ class Card(IntEnum):
     EGG = 6
     SALMON = 7
     SQUID = 8
-    WASABI = 9
-    PUDDING = 10
+    PUDDING = 9
+    WASABI = 10
+    CHOPSTICKS = 11   # later, take 2 cards in one turn (chopsticks go back into the hand)
 
-NUM_CARD_TYPES = 11
-
-# number of each card in the deck = 104 (not including chopstick)
+NUM_CARD_TYPES = 12
 DECK_COUNTS = {
     Card.TEMPURA: 14, Card.SASHIMI: 14, Card.DUMPLING: 14,
     Card.MAKI_1: 6, Card.MAKI_2: 12, Card.MAKI_3: 8,
-    Card.EGG: 5, Card.SALMON: 10, Card.SQUID: 5, Card.WASABI: 6,
-    Card.PUDDING: 10
+    Card.EGG: 5, Card.SALMON: 10, Card.SQUID: 5, Card.PUDDING: 10, Card.WASABI: 6,
+    Card.CHOPSTICKS: 4,
 }
-
-# number of players (2=10, 3=9, 4=8, 5=7)
 HAND_SIZE = {2: 10, 3: 9, 4: 8, 5: 7}
+# played cards also count nigiri sitting on wasabi (one slot = wasabi + nigiri together)
+WASABI_EGG = 12
+WASABI_SALMON = 13
+WASABI_SQUID = 14
+PLAYED_SIZE = 15
 
-WASABI_EGG = 11
-WASABI_SALMON = 12
-WASABI_SQUID = 13
-PLAYED_SIZE = 14
-
-def build_deck(rng: random.Random) -> list[int]:
-
+def build_deck(rng):
     d = []
     for card, count in DECK_COUNTS.items():
         d += [card] * count
     rng.shuffle(d)
-
     return d
 
-def deal(deck: list[int], n_players: int) -> list[list[int]]:
-
+def deal(deck, n_players):
     hand_size = HAND_SIZE[n_players]
     hands = []
-
     for p in range(n_players):
-
         hand = [0] * NUM_CARD_TYPES
-        
-        for i in range(hand_size):
-
+        for _ in range(hand_size):
             hand[deck.pop()] += 1
-        
         hands.append(hand)
-    
     return hands
-    
-        

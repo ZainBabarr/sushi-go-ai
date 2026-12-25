@@ -1,3 +1,15 @@
+"""The game loop: rounds, simultaneous picks, passing hands.
+
+One turn:
+  1. every player picks one card type from their hand (at the same time)
+     - a player with chopsticks on the table may pick TWO cards instead;
+       the chopsticks then go back into the hand they pass on
+  2. picked cards go into each player's played cards
+  3. hands pass LEFT (player i's hand goes to player i+1)
+When hands are empty the round is scored. After 3 rounds, pudding is scored.
+
+An action is a card number, or a pair (first, second) to use chopsticks.
+"""
 import random
 from sushigo.cards import (
     Card, NUM_CARD_TYPES, PLAYED_SIZE,
@@ -11,13 +23,25 @@ NUM_ROUNDS = 3
 # which wasabi slot each nigiri goes into when played on wasabi
 ON_WASABI = {Card.EGG: WASABI_EGG, Card.SALMON: WASABI_SALMON, Card.SQUID: WASABI_SQUID}
 
+
 def add_to_played(played, card):
-    
+    """Add one card to a played-cards list, handling wasabi. Modifies played.
+
+    Lives outside the class so bots can use it to try out a card
+    on a copy of their played cards without touching the real game.
+    """
     if card in ON_WASABI and played[Card.WASABI] > 0:
         played[Card.WASABI] -= 1
         played[ON_WASABI[card]] += 1
     else:
         played[card] += 1
+
+
+def cards_of(action):
+    """An action as a list of cards: 5 -> [5], (5, 7) -> [5, 7]."""
+    if isinstance(action, (list, tuple)):
+        return [int(c) for c in action]
+    return [int(action)]
 
 
 class SushiGoGame:
@@ -30,7 +54,7 @@ class SushiGoGame:
         self.deck = build_deck(self.rng)
         self.round = 1
         self.scores = [0] * self.n_players
-        self.puddings = [0] * self.n_players
+        self.puddings = [0] * self.n_players   # survives between rounds
         self.done = False
         self._start_round()
 
@@ -41,23 +65,42 @@ class SushiGoGame:
     def legal_actions(self, player):
         return [c for c in range(NUM_CARD_TYPES) if self.hands[player][c] > 0]
 
+    def can_use_chopsticks(self, player):
+        # chopsticks already on the table, and at least 2 cards to take
+        return self.played[player][Card.CHOPSTICKS] > 0 and sum(self.hands[player]) >= 2
+
     def _play_card(self, player, card):
         self.hands[player][card] -= 1
         add_to_played(self.played[player], card)
         if card == Card.PUDDING:
             self.puddings[player] += 1
 
+    def _check(self, player, cards):
+        if len(cards) == 2 and not self.can_use_chopsticks(player):
+            raise ValueError(f"player {player} can't use chopsticks")
+        if len(cards) not in (1, 2):
+            raise ValueError("an action is one card, or two with chopsticks")
+        hand = self.hands[player].copy()
+        for c in cards:
+            if hand[c] == 0:
+                raise ValueError(f"player {player} doesn't have card {c}")
+            hand[c] -= 1
+
     def step(self, actions):
         if self.done:
             raise RuntimeError("game is over")
         if len(actions) != self.n_players:
             raise ValueError("need one action per player")
+        picks = [cards_of(a) for a in actions]
         # check ALL actions before playing ANY, so a bad action can't half-apply
-        for p, card in enumerate(actions):
-            if self.hands[p][card] == 0:
-                raise ValueError(f"player {p} doesn't have card {card}")
-        for p, card in enumerate(actions):
-            self._play_card(p, card)
+        for p, cards in enumerate(picks):
+            self._check(p, cards)
+        for p, cards in enumerate(picks):
+            for c in cards:                    # in order, so wasabi then nigiri works
+                self._play_card(p, c)
+            if len(cards) == 2:                # chopsticks go back into the hand
+                self.played[p][Card.CHOPSTICKS] -= 1
+                self.hands[p][Card.CHOPSTICKS] += 1
         self._pass_hands()
         if sum(self.hands[0]) == 0:
             self._end_round()

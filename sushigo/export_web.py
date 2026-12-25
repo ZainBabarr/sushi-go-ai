@@ -2,9 +2,11 @@
 
   python -m sushigo.export_web
 
-Writes docs/data.js: the card setup from cards.py plus each model's network
-weights. docs/engine.js reads it and runs the same game and the same networks
-in JavaScript, so no Python server is needed (free hosting on GitHub Pages).
+Writes docs/data.js: the card setup from cards.py plus each model's two networks:
+  policy  picks cards (what the AI plays, and how the move review rates your picks)
+  value   predicts how far ahead you'll finish (the review's evaluation graph)
+docs/engine.js runs the same game and networks in JavaScript, so no Python
+server is needed (free hosting on GitHub Pages).
 """
 import json
 import os
@@ -15,15 +17,14 @@ from sb3_contrib import MaskablePPO
 from sushigo.cards import Card, NUM_CARD_TYPES, PLAYED_SIZE, HAND_SIZE, DECK_COUNTS
 from sushigo.cards import WASABI_EGG, WASABI_SALMON, WASABI_SQUID
 from sushigo.game import NUM_ROUNDS
+from sushigo.env import KEEP
 
-MODELS = {2: "models/best.zip", 3: "models/best_3p.zip", 4: "models/best_4p.zip"}
+MODELS = {2: "models/best.zip", 3: "models/best_3p.zip", 4: "models/best_4p.zip", 5: "models/best_5p.zip"}
 OUT = "docs/data.js"
 
 
-def network_layers(model):
-    # the part of the network that picks cards: Linear -> Tanh -> Linear -> Tanh -> Linear
-    policy = model.policy
-    modules = list(policy.mlp_extractor.policy_net) + [policy.action_net]
+def network_layers(modules):
+    # Linear -> Tanh -> Linear -> Tanh -> Linear, as plain lists of numbers
     layers = []
     for m in modules:
         if isinstance(m, torch.nn.Linear):
@@ -35,7 +36,7 @@ def network_layers(model):
     return layers
 
 
-def main():
+def main(models=MODELS, out=OUT):
     data = {
         # card names in cards.py's order, so the browser uses the same numbers
         "names": [Card(i).name for i in range(NUM_CARD_TYPES)],
@@ -44,19 +45,24 @@ def main():
         "played_size": PLAYED_SIZE,
         "wasabi_slots": {"EGG": WASABI_EGG, "SALMON": WASABI_SALMON, "SQUID": WASABI_SQUID},
         "rounds": NUM_ROUNDS,
+        "keep": KEEP,          # the "keep my chopsticks" action
         "models": {},
     }
-    for n, path in MODELS.items():
+    for n, path in models.items():
         if os.path.exists(path):
-            data["models"][str(n)] = network_layers(MaskablePPO.load(path, device="cpu"))
+            p = MaskablePPO.load(path, device="cpu").policy
+            data["models"][str(n)] = {
+                "policy": network_layers(list(p.mlp_extractor.policy_net) + [p.action_net]),
+                "value": network_layers(list(p.mlp_extractor.value_net) + [p.value_net]),
+            }
             print(f"exported {path} ({n} players)")
     data["players"] = sorted(int(n) for n in data["models"])
 
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w") as f:
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as f:
         f.write("// Written by sushigo/export_web.py. Don't edit by hand.\n")
         f.write("window.SUSHI_DATA = " + json.dumps(data) + ";\n")
-    print(f"wrote {OUT} ({os.path.getsize(OUT) // 1024} KB)")
+    print(f"wrote {out} ({os.path.getsize(out) // 1024} KB)")
 
 
 if __name__ == "__main__":

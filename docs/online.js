@@ -1,0 +1,171 @@
+// Online rooms for Sushi Go! AI.
+//
+// How a room works (lockstep):
+//   - Everyone gets the same random seed, so every browser deals the identical deck.
+//   - Each turn, every human writes their pick to rooms/<code>/picks/<turn>/<seat>.
+//   - The host's browser fills in the AI seats' picks for that turn.
+//   - When a turn has a pick for every seat, every browser applies it locally.
+// So the database only ever stores picks, never the game itself.
+//
+// Two transports with the same methods:
+//   FirebaseTransport  the real thing (needs docs/firebase-config.js)
+//   LocalTransport     browser storage, for testing with several tabs (?local=1)
+;(function () {
+  const SDK = 'https://www.gstatic.com/firebasejs/10.12.2'
+
+  class FirebaseTransport {
+    async init(config) {
+      const { initializeApp } = await import(`${SDK}/firebase-app.js`)
+      const db = await import(`${SDK}/firebase-database.js`)
+      const auth = await import(`${SDK}/firebase-auth.js`)
+      const app = initializeApp(config)
+      this.db = db
+      this.database = db.getDatabase(app)
+      const cred = await auth.signInAnonymously(auth.getAuth(app))   // anonymous: no sign-up needed
+      this.uid = cred.user.uid
+      return this
+    }
+    ref(path) { return this.db.ref(this.database, path) }
+    async get(path) { return (await this.db.get(this.ref(path))).val() }
+    set(path, value) { return this.db.set(this.ref(path), value) }
+    update(path, values) { return this.db.update(this.ref(path), values) }
+    push(path, value) { return this.db.push(this.ref(path), value) }
+    on(path, callback) { return this.db.onValue(this.ref(path), snap => callback(snap.val())) }
+  }
+
+  class LocalTransport {
+    // each value is stored under its own key, e.g. "sg:rooms/ABCD/picks/0/1", so tabs never overwrite each other
+    async init() {
+      this.uid = sessionStorage.getItem('sg_uid') || Math.random().toString(36).slice(2)
+      sessionStorage.setItem('sg_uid', this.uid)
+      this.listeners = new Set()
+      this.channel = new BroadcastChannel('sushi-go-local')
+      this.channel.onmessage = () => this.notifySoon()
+      // other tabs see each stored value change separately; wait for the burst to finish
+      // so nobody reads a half-written update (Firebase updates arrive all at once anyway)
+      window.addEventListener('storage', () => this.notifySoon())
+      return this
+    }
+    notify() { this.listeners.forEach(fn => fn()) }
+    notifySoon() { clearTimeout(this.timer); this.timer = setTimeout(() => this.notify(), 60) }
+    changed() { this.channel.postMessage('changed'); setTimeout(() => this.notify(), 0) }
+    async get(path) { return this.read(path) }
+    read(path) {
+      const prefix = `sg:${path}`
+      let result = null
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i)
+        if (key !== prefix && !key.startsWith(prefix + '/')) continue
+        const value = JSON.parse(localStorage.getItem(key))
+        if (key === prefix) return value
+        const parts = key.slice(prefix.length + 1).split('/')
+        result = result || {}
+        let node = result
+        parts.slice(0, -1).forEach(p => { node = node[p] = node[p] || {} })
+        node[parts[parts.length - 1]] = value
+      }
+      return result
+    }
+    write(path, value) {
+      if (value !== null && typeof value === 'object') Object.entries(value).forEach(([k, v]) => this.write(`${path}/${k}`, v))
+      else localStorage.setItem(`sg:${path}`, JSON.stringify(value))
+    }
+    async set(path, value) {
+      const prefix = `sg:${path}`
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i)
+        if (key === prefix || key.startsWith(prefix + '/')) localStorage.removeItem(key)
+      }
+      if (value !== null) this.write(path, value)
+      this.changed()
+    }
+    async update(path, values) {
+      Object.entries(values).forEach(([k, v]) => this.write(`${path}/${k}`, v))
+      this.changed()
+    }
+    async push(path, value) {
+      await this.set(`${path}/${Date.now()}${Math.random().toString(36).slice(2, 6)}`, value)
+    }
+    on(path, callback) {
+      const fn = () => callback(this.read(path))
+      this.listeners.add(fn)
+      setTimeout(fn, 0)
+      return () => this.listeners.delete(fn)
+    }
+  }
+
+  // ---------------- rooms ----------------
+
+  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'                      // no I or O, easy to read out
+  const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
+
+  const Rooms = {
+    async create(t, n, name) {
+      const code = newCode()
+      await t.set(`rooms/${code}`, {
+        n, host: t.uid, status: 'lobby', created: Date.now(),
+        players: { [t.uid]: { name, joined: Date.now() } },
+      })
+      return code
+    },
+
+    async join(t, code, name) {
+      const room = await t.get(`rooms/${code}`)
+      if (!room) throw new Error(`No room called ${code}.`)
+      if (room.players && room.players[t.uid]) return room           // already in it
+      if (room.status !== 'lobby') throw new Error('That game has already started.')
+      if (Object.keys(room.players || {}).length >= room.n) throw new Error('That room is full.')
+      await t.set(`rooms/${code}/players/${t.uid}`, { name, joined: Date.now() })
+      return room
+    },
+
+    async start(t, code, room) {
+      // humans take the first seats in the order they joined; the rest are AIs
+      const humans = Object.entries(room.players).sort((a, b) => a[1].joined - b[1].joined).slice(0, room.n)
+      const seats = {}
+      for (let s = 0; s < room.n; s++) {
+        seats[s] = s < humans.length ? { uid: humans[s][0], name: humans[s][1].name, ai: false } : { ai: true }
+      }
+      await t.update(`rooms/${code}`, { status: 'playing', seed: Math.floor(Math.random() * 2 ** 31), seats })
+    },
+
+    pick: (t, code, turn, seat, card) => t.set(`rooms/${code}/picks/${turn}/${seat}`, card),
+
+    fillAI(t, code, turn, picks, thinking) {
+      const values = {}
+      Object.entries(picks).forEach(([seat, card]) => { values[`picks/${turn}/${seat}`] = card })
+      Object.entries(thinking).forEach(([seat, list]) => { values[`thinking/${turn}/${seat}`] = list })
+      return t.update(`rooms/${code}`, values)
+    },
+
+    makeAI: (t, code, seat) => t.set(`rooms/${code}/seats/${seat}/ai`, true),
+
+    finish: (t, code) => t.set(`rooms/${code}/status`, 'done'),
+  }
+
+  // ---------------- human vs AI results ----------------
+
+  const Results = {
+    record(t, { n, humans, winner }) {
+      // anonymous: only the table size and who won
+      return t.push('results', { n, humans, winner, at: Date.now() })
+    },
+    async stats(t) {
+      const all = Object.values((await t.get('results')) || {})
+      return {
+        games: all.length,
+        humanWins: all.filter(r => r.winner === 'human').length,
+        aiWins: all.filter(r => r.winner === 'ai').length,
+      }
+    },
+  }
+
+  async function connect() {
+    // Firebase if configured, the local test transport with ?local=1, otherwise offline
+    if (new URLSearchParams(location.search).has('local')) return new LocalTransport().init()
+    if (window.FIREBASE_CONFIG) return new FirebaseTransport().init(window.FIREBASE_CONFIG)
+    return null
+  }
+
+  window.SushiOnline = { connect, Rooms, Results }
+})()

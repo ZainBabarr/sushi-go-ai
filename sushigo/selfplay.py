@@ -1,6 +1,15 @@
+"""Trained models as opponents, for self-play and for testing agents against each other.
+
+ModelBot      one fixed trained model
+SelfPlayPool  a growing pool of frozen past versions of the agent; each game it
+              picks one at random to play against
+
+Both use the same .act(game, player) interface as RandomBot and GreedyBot.
+They need the env to build their observation, and the env sets .env for them.
+"""
 import random
 
-import numpy as np
+from sushigo.env import KEEP
 
 
 class ModelBot:
@@ -9,11 +18,18 @@ class ModelBot:
         self.deterministic = deterministic
         self.env = None                          # filled in by SushiGoEnv
 
-    def act(self, game, player):
-        obs = self.env.obs_for(player)
-        mask = np.array([c > 0 for c in game.hands[player]], dtype=bool)
+    def choose(self, player, pending=None):
+        obs = self.env.obs_for(player, pending)
+        mask = self.env.mask_for(player, pending)
         action, _ = self.model.predict(obs, action_masks=mask, deterministic=self.deterministic)
         return int(action)
+
+    def act(self, game, player):
+        first = self.choose(player)
+        if not game.can_use_chopsticks(player):
+            return first
+        second = self.choose(player, pending=first)      # the chopsticks question
+        return first if second == KEEP else (first, second)
 
 
 class SelfPlayPool:

@@ -11,6 +11,7 @@ import os
 import time
 
 import numpy as np
+import torch
 from sb3_contrib import MaskablePPO
 from sb3_contrib.common.wrappers import ActionMasker
 from stable_baselines3.common.callbacks import BaseCallback
@@ -94,7 +95,7 @@ class TrainingCallback(BaseCallback):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--players", type=int, choices=[2, 3, 4], default=2)
+    ap.add_argument("--players", type=int, choices=[2, 3, 4, 5], default=2)
     ap.add_argument("--opponent", choices=["random", "greedy", "self"], default="random")
     ap.add_argument("--steps", type=int, default=300_000)          # 1 step = 1 card picked
     ap.add_argument("--eval-every", type=int, default=20_000)
@@ -107,7 +108,9 @@ def main():
     ap.add_argument("--reward", choices=["game", "round"], default="game")
     ap.add_argument("--mix", nargs="*", default=[])                # self-play: extra opponents to mix in
     ap.add_argument("--mix-prob", type=float, default=0.3)         # chance a seat uses a --mix opponent
+    ap.add_argument("--threads", type=int, default=1)               # tiny network: 1 CPU thread is fastest
     args = ap.parse_args()
+    torch.set_num_threads(args.threads)
 
     n = args.players
     track = not args.no_track
