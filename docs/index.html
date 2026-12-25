@@ -196,7 +196,7 @@
   .tag.Best { background: #c9f2d9; } .tag.Good { background: #d4e6ff; } .tag.Inaccuracy { background: #fff0b3; }
   .tag.Mistake { background: #ffd6b8; } .tag.Blunder { background: #ffc2c2; } .tag.Forced { background: #eee; }
   .review-main { display: grid; grid-template-rows: auto 1fr; gap: 14px; min-height: 0; }
-  .chart svg { width: 100%; height: 170px; display: block; }
+  .chart svg { display: block; }
   .moves { overflow: auto; padding: 4px 6px !important; }
   .move { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
   .move.sub { padding-left: 30px; grid-template-columns: 90px 1fr auto; background: #faf3ff; }
@@ -541,7 +541,8 @@ function renderReview() {
 
   // evaluation chart: your expected lead before each pick (value network), then the real final lead.
   // each dot is coloured by your worst decision that turn
-  const ev = s.evals, W = 640, H = 170, pad = 54
+  const drawChart = W => {
+  const ev = s.evals, H = 170, pad = 54
   const rank = l => labels.indexOf(l === 'Forced' ? 'Best' : l)
   const worst = t => s.moves.filter(m => m.turn === t).sort((a, b) => rank(b.label) - rank(a.label))[0]
   const top = Math.max(10, ...ev.map(e => Math.abs(e.lead)))
@@ -558,7 +559,7 @@ function renderReview() {
       <title>Round ${m.round}, pick ${m.pick}: ${m.label} · expected lead ${e.lead >= 0 ? '+' : ''}${e.lead.toFixed(1)}</title></circle>`
   }).join('')
   const final = ev[ev.length - 1]
-  const chart = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
       <polygon points="${area}" fill="rgba(232,69,60,.12)"/>
       <line x1="${pad}" y1="${y(0)}" x2="${W - pad}" y2="${y(0)}" stroke="#2b2140" stroke-width="1.5"/>
       <text x="4" y="${y(0) + 4}" fill="#7a6f86" font-size="11" font-family="Fredoka">even</text>
@@ -568,6 +569,7 @@ function renderReview() {
       <polyline points="${line}" fill="none" stroke="#e8453c" stroke-width="3" stroke-linejoin="round"/>${dots}
       <circle cx="${x(ev.length - 1)}" cy="${y(final.lead)}" r="7" fill="#ffc93c" stroke="#2b2140" stroke-width="2.5"><title>Final: ${final.lead >= 0 ? '+' : ''}${final.lead}</title></circle>
     </svg>`
+  }
 
   const rows = s.moves.map(m => {
     const pct = c => Math.round(m.probs[c] * 100)
@@ -596,10 +598,15 @@ function renderReview() {
       <button class="btn teal" onclick="${back}">${mode === 'online-review' ? 'Back to menu' : 'Play again'}</button>
     </aside>
     <div class="review-main">
-      <section class="panel chart"><div class="label">How the game went</div>${chart}</section>
+      <section class="panel chart"><div class="label">How the game went</div><div id="chartbox"></div></section>
       <section class="panel moves">${rows}</section>
     </div>
   </div>`
+
+  // draw at the panel's real width so dots stay round and text isn't stretched
+  const draw = () => { const box = $('chartbox'); if (box) box.innerHTML = drawChart(Math.max(300, box.clientWidth)) }
+  draw()
+  window.onresize = () => { if (mode.endsWith('review')) draw() }
 }
 
 function leaveReview() { mode = mode === 'online-review' ? 'online' : 'local'; renderGame() }
