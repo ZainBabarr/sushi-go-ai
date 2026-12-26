@@ -159,8 +159,9 @@
   .hand.arrive .card { animation: arrive .45s ease backwards; }
   @keyframes arrive { from { transform: translateX(-90px); opacity: 0; } to { transform: none; opacity: 1; } }
   .fly { position: fixed; z-index: 50; pointer-events: none; transform-origin: top left; }
-  .card.land { animation: land .5s ease; }
-  @keyframes land { 0% { transform: scale(1.25); box-shadow: 0 0 0 6px var(--yellow); } 100% { transform: none; } }
+  /* your card lands with a small bump */
+  .card.land { animation: land .45s ease-out; }
+  @keyframes land { 0% { transform: scale(1.07); } 100% { transform: none; } }
   .card.pop { animation: pop .45s ease backwards; }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -336,10 +337,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=16"></script>
-<script src="engine.js?v=16"></script>
-<script src="firebase-config.js?v=16"></script>
-<script src="online.js?v=16"></script>
+<script src="data.js?v=18"></script>
+<script src="engine.js?v=18"></script>
+<script src="firebase-config.js?v=18"></script>
+<script src="online.js?v=18"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -411,8 +412,8 @@ function cardHTML(id, size, { count = 1, cls = '' } = {}) {
     ${onWasabi ? '<span class="wasabi">🌿</span>' : ''}${count > 1 ? `<span class="cnt">×${count}</span>` : ''}</div>`
 }
 
-function playedRow(counts, size, { id = '', pop = [] } = {}) {
-  const html = counts.map((n, slot) => n ? cardHTML(slot, size, { count: n, cls: pop.includes(slot) ? 'pop' : '' }) : '').join('')
+function playedRow(counts, size, { id = '', pop = [], just = [] } = {}) {
+  const html = counts.map((n, slot) => n ? cardHTML(slot, size, { count: n, cls: (pop.includes(slot) ? 'pop ' : '') + (just.includes(slot) ? 'just' : '') }) : '').join('')
   return `<div class="row"${id ? ` id="${id}"` : ''}>${html || '<span class="empty">Nothing played yet</span>'}</div>`
 }
 
