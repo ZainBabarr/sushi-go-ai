@@ -101,9 +101,9 @@
   .seats .open { color: var(--muted); border-style: dashed; }
 
   /* ---------- game table ---------- */
-  .game { height: calc(100% - 58px); display: grid; grid-template-columns: 1fr 286px; gap: 14px; padding: 0 16px 14px; }
-  .board { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; min-height: 0; }
-  .opps { display: flex; gap: 12px; justify-content: center; }
+  .game { height: calc(100% - 58px); display: grid; grid-template-columns: 1fr 280px; gap: 14px; padding: 0 16px 14px; }
+  .board { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .opps { display: flex; gap: 12px; justify-content: center; flex: none; }
   .opp { flex: 1; max-width: 560px; min-width: 0; padding: 10px 12px; border-radius: 18px; }
   .who { display: flex; align-items: center; gap: 10px; }
   .avatar { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; flex: none;
@@ -111,40 +111,71 @@
   .avatar.ai { background: #d9ecff; font-size: 19px; }
   .avatar.me { background: var(--teal); color: #fff; }
   .who .name { font-family: var(--head); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .who .sub { font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
-  .who .score { margin-left: auto; font-family: var(--head); font-weight: 700; font-size: 22px; white-space: nowrap; }
-  .who .score small { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .who .sub { font-size: 12px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+  .badge { display: inline-flex; align-items: center; gap: 3px; font-family: var(--head); font-weight: 600; font-size: 12px; padding: 0 8px;
+           border-radius: 99px; background: #fff; border: 2px solid var(--line); color: var(--ink); line-height: 18px; }
+  .badge.pud { background: #f6d7b5; border-color: #e3bd94; }
+  .points { margin-left: auto; text-align: right; white-space: nowrap; line-height: 1.05; }
+  .points .round { font-family: var(--head); font-weight: 700; font-size: 24px; }
+  .points .round small, .points .total { font-size: 12px; color: var(--muted); font-weight: 700; font-family: var(--body); }
   .tagpill { font-family: var(--head); font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--ink); color: #fff; }
   .tagpill.gold { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
-  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 58px; align-items: flex-start; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 60px; align-items: flex-start; }
   .empty { font-size: 13px; color: var(--muted); align-self: center; }
   .pick { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px; }
   .pick b { color: var(--ink); }
   .pick .alts { font-size: 12px; }
 
-  .middle { display: grid; place-items: center; min-height: 0; }
-  .hub { padding: 14px 26px 16px; text-align: center; min-width: 320px; max-width: 560px; border-radius: 22px; }
-  .hub h2 { margin: 2px 0 4px; font-size: 26px; }
-  .hub p { margin: 4px 0; color: var(--muted); font-size: 14px; }
-  .hub .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
-  .passing { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; margin-top: 6px; }
-  .passing .arrow { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--yellow);
-                    border: 2px solid var(--ink); font-size: 16px; }
-  .hub.flash .arrow { animation: spin .6s ease; }
-  @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
-  .chip { background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 10px; font-size: 14px; font-family: var(--head); font-weight: 600; }
-  .chip.me { background: var(--yellow); }
-  .podium { display: grid; gap: 6px; margin: 10px auto 0; width: min(340px, 100%); }
-  .podium div { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 5px 12px; font-family: var(--head); font-weight: 600; }
+  /* your table: status strip, played cards, prompt, hand */
+  .mine { flex: 1; min-height: 0; padding: 12px 16px 16px; border-radius: 22px; background: #fff3d6; display: flex; flex-direction: column; }
+  .status { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 14px; }
+  .status .chip { font-size: 13px; padding: 2px 10px; }
+  .chip { background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 10px; font-size: 14px; font-family: var(--head); font-weight: 600; white-space: nowrap; }
+  .chip.me, .chip.gold { background: var(--yellow); }
+  .chip.lilac { background: #e2d3ff; }
+  .mine .row { min-height: 80px; gap: 8px; }
+  .prompt { margin-top: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; margin-top: 4px; }
+  .prompt .chop-hint { background: #efe4ff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; }
+  .prompt .muted { color: var(--muted); }
+  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 14px; }
+  .hand.arrive .card { animation: arrive .45s ease backwards; }
+  @keyframes arrive { from { transform: translateX(-90px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .fly { position: fixed; z-index: 50; pointer-events: none; transform-origin: top left; }
+  .card.land { animation: land .5s ease; }
+  @keyframes land { 0% { transform: scale(1.25); box-shadow: 0 0 0 6px var(--yellow); } 100% { transform: none; } }
+  .card.pop { animation: pop .45s ease backwards; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* round review + final screen */
+  .stage { flex: 1; min-height: 0; padding: 16px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .stage h2 { margin: 0; font-size: 28px; }
+  .stage-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .gains { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gain { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px 12px; font-size: 13px; line-height: 1.25; }
+  .gain b { font-family: var(--head); font-size: 18px; }
+  .gain.me { background: var(--yellow); }
+  .gain small { color: var(--muted); display: block; }
+  .stage-body { display: grid; grid-template-columns: 190px 1fr; gap: 14px; min-height: 0; flex: 1; }
+  .accbox { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 12px; text-align: center; align-self: start; }
+  .accbox .big { font-family: var(--head); font-weight: 700; font-size: 54px; line-height: 1; color: var(--red); }
+  .picks { overflow: auto; min-height: 0; background: #fff; border: 2px solid var(--line); border-radius: 16px; }
+  .prow { display: grid; grid-template-columns: 62px 1fr 220px; gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .prow.sub { background: #faf3ff; }
+  .prow .when { font-family: var(--head); font-weight: 600; color: var(--muted); font-size: 13px; }
+  .prow .mini { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+  .prow .card.sm.you { box-shadow: 0 0 0 3px var(--teal); }
+  .prow .card.sm.ai { box-shadow: 0 0 0 3px var(--yellow); }
+  .prow .card.sm.you.ai { box-shadow: 0 0 0 3px var(--teal), 0 0 0 6px var(--yellow); }
+  .prow .verdict { font-size: 13px; line-height: 1.35; }
+  .prow .verdict .tag { display: inline-block; margin-bottom: 3px; }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
+  .stage-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+  .stage-foot .wait { color: var(--muted); font-size: 14px; margin-right: auto; }
+  .podium { display: grid; gap: 6px; width: min(420px, 100%); }
+  .podium div { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 6px 14px; font-family: var(--head); font-weight: 600; font-size: 17px; }
   .podium div.me { background: var(--yellow); }
   .podium span:last-child { margin-left: auto; }
-  .chop-hint { background: #efe4ff; border: 2px solid var(--ink); border-radius: 14px; padding: 8px 14px; margin-top: 8px; font-size: 15px; }
-
-  .mine { padding: 10px 14px 14px; border-radius: 22px; background: #fff3d6; }
-  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
-  .hand.arrive { animation: arrive .45s ease; }
-  @keyframes arrive { from { transform: translateX(-80px); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* ---------- sidebar ---------- */
   .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
@@ -161,7 +192,8 @@
   .sb td:first-child, .sb th:first-child { text-align: left; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sb tr.me td { font-weight: 800; color: var(--red-dark); }
   .sb .total { font-family: var(--head); font-weight: 700; font-size: 15px; }
-  .sb .live { color: var(--muted); }
+  .sb td.now, .sb th.now { background: #fff1c2; }
+  .sb td.now { font-weight: 800; }
   .side .tips { font-size: 13px; color: var(--muted); line-height: 1.4; }
 
   /* ---------- cards ---------- */
@@ -177,10 +209,13 @@
   .card.sm .n { font-size: 9.5px; margin-top: 2px; letter-spacing: -.2px; white-space: nowrap; }
   .card.sm .cnt { top: -8px; right: -8px; min-width: 20px; height: 20px; font-size: 11px; }
   .card.new { box-shadow: 0 0 0 3px var(--yellow); }
-  .card.lg { width: 96px; height: 128px; padding-top: 10px; cursor: pointer; box-shadow: 0 5px 0 var(--ink); transition: transform .12s ease, box-shadow .12s ease; }
-  .card.lg .ico { width: 52px; height: 52px; font-size: 30px; }
-  .card.lg .n { font-size: 15px; margin-top: 6px; }
-  .card.lg .r { font-size: 11px; margin-top: 4px; padding: 0 4px; }
+  .card.md { width: 64px; height: 80px; border-width: 2.5px; border-radius: 10px; padding-top: 7px; }
+  .card.md .ico { width: 40px; height: 40px; font-size: 22px; border: 0; }
+  .card.md .n { font-size: 11.5px; margin-top: 3px; white-space: nowrap; letter-spacing: -.2px; }
+  .card.lg { width: 124px; height: 168px; padding-top: 14px; cursor: pointer; box-shadow: 0 6px 0 var(--ink); border-radius: 16px; transition: transform .12s ease, box-shadow .12s ease; }
+  .card.lg .ico { width: 70px; height: 70px; font-size: 40px; }
+  .card.lg .n { font-size: 19px; margin-top: 9px; }
+  .card.lg .r { font-size: 13px; margin-top: 5px; padding: 0 6px; }
   .card.lg:hover:not([disabled]) { transform: translateY(-8px) rotate(-2deg); box-shadow: 0 12px 0 var(--ink); }
   .card.lg[disabled] { cursor: default; opacity: .45; }
   .card.lg.sel { transform: translateY(-16px); box-shadow: 0 16px 0 var(--ink), 0 0 0 4px var(--yellow); }
@@ -219,8 +254,12 @@
     .game, .review { height: auto; grid-template-columns: 1fr; }
     .opps { flex-wrap: wrap; }
     .opp { flex: 1 1 260px; }
-    .card.lg { width: 80px; height: 110px; }
-    .card.lg .ico { width: 42px; height: 42px; font-size: 24px; }
+    .card.lg { width: 84px; height: 116px; padding-top: 8px; }
+    .card.lg .ico { width: 46px; height: 46px; font-size: 26px; }
+    .card.lg .n { font-size: 14px; } .card.lg .r { font-size: 11px; }
+    .stage-body { grid-template-columns: 1fr; }
+    .prow { grid-template-columns: 1fr; }
+    .status { margin-left: 0; }
     header { height: auto; padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
     .logo { font-size: 22px; }
     header .btns { gap: 6px; }
@@ -283,24 +322,27 @@ const total = a => a.reduce((x, y) => x + y, 0)
 // ---------------------------------------------------------------- app state
 let mode = 'menu'                  // menu | local | lobby | online | review | online-review
 let players = SushiGo.players.includes(4) ? 4 : SushiGo.players[0]
-let match = null, lastTurn = null, lastRound = null, busy = false, recorded = false
+let match = null, lastTurn = null, busy = false, recorded = false
 let sel = null                     // first card picked while deciding on chopsticks
+let roundView = null               // round number whose review is showing (null = playing)
+let lastNew = {}                   // seat -> table slots that got a card last turn (for animations)
+let flyFrom = []                   // where your played cards were in your hand (to slide them onto the table)
 let net = null                     // online transport (null = offline)
 let roomCode = null, room = null, unsubscribe = null, myPick = null, waitStart = {}
 let myName = localStorage.getItem('sg_name') || ''
 
 // ---------------------------------------------------------------- small pieces
-function cardHTML(id, size, { count = 1, isNew = false } = {}) {
+function cardHTML(id, size, { count = 1, cls = '' } = {}) {
   const [e, n, color, rule, onWasabi] = look(id)
   const big = size === 'lg'
-  return `<div class="card ${size}${isNew ? ' new' : ''}" style="--c:${color}" title="${n}${onWasabi ? ' on wasabi' : ''}: ${rule}">
+  return `<div class="card ${size} ${cls}" data-slot="${id}" style="--c:${color}" title="${n}${onWasabi ? ' on wasabi' : ''}: ${rule}">
     <span class="ico">${e}</span><span class="n">${n}</span>${big ? `<span class="r">${rule}</span>` : ''}
     ${onWasabi ? '<span class="wasabi">🌿</span>' : ''}${count > 1 ? `<span class="cnt">×${count}</span>` : ''}</div>`
 }
 
-function playedRow(counts, newCards = []) {
-  const html = counts.map((n, id) => n ? cardHTML(id, 'sm', { count: n, isNew: newCards.includes(id) }) : '').join('')
-  return `<div class="row">${html || '<span class="empty">Nothing played yet</span>'}</div>`
+function playedRow(counts, size, { id = '', pop = [] } = {}) {
+  const html = counts.map((n, slot) => n ? cardHTML(slot, size, { count: n, cls: pop.includes(slot) ? 'pop' : '' }) : '').join('')
+  return `<div class="row"${id ? ` id="${id}"` : ''}>${html || '<span class="empty">Nothing played yet</span>'}</div>`
 }
 
 const picksOf = seat => lastTurn ? SushiGo.asCards(lastTurn.picks[seat]) : []
@@ -317,18 +359,19 @@ function pickLine(seat) {
   return `<div class="pick">${took} · ${Math.round(p * 100)}% sure${alts ? `<div class="alts">also considered ${alts}</div>` : ''}</div>`
 }
 
-function whoHTML(p, extra = '') {
+function whoHTML(p, extra = '', subExtra = '') {
   const avatar = p.is_you ? `<span class="avatar me">${esc((myName || 'Y')[0].toUpperCase())}</span>`
     : p.is_ai ? '<span class="avatar ai">🤖</span>' : `<span class="avatar">${esc(p.name[0].toUpperCase())}</span>`
   return `<div class="who">${avatar}<div style="min-width:0"><div class="name">${esc(p.is_you ? 'You' : p.name)}</div>
-    <div class="sub"><span>${p.hand_size} in hand</span><span>🍮 ${p.puddings}</span>${extra}</div></div>
-    <div class="score">${p.score} <small>pts</small></div></div>`
+    <div class="sub"><span class="badge pud" title="Puddings (scored at the end)">🍮 ${p.puddings}</span>
+      <span class="badge" title="Cards in hand">🂠 ${p.hand_size}</span>${subExtra}</div></div>${extra}
+    <div class="points"><div class="round">${p.live} <small>this round</small></div><div class="total">${p.score} total</div></div></div>`
 }
 
 function oppHTML(p, getsMyHand) {
   return `<section class="panel opp">
-    ${whoHTML(p, getsMyHand ? '<span class="tagpill">gets your hand</span>' : '')}
-    ${playedRow(p.played, picksOf(p.seat))}
+    ${whoHTML(p, '', getsMyHand ? '<span class="tagpill">gets your hand</span>' : '')}
+    ${playedRow(p.played, 'sm', { pop: lastNew[p.seat] || [] })}
     ${pickLine(p.seat)}
   </section>`
 }
@@ -349,7 +392,7 @@ function toggleGuide() {
 
 // ---------------------------------------------------------------- title screen
 function renderMenu() {
-  mode = 'menu'; match = null; lastTurn = null; lastRound = null; sel = null
+  mode = 'menu'; match = null; lastTurn = null; roundView = null; lastNew = {}; sel = null
   const joinCode = new URLSearchParams(location.search).get('room') || ''
   const belt = BELT.concat(BELT, BELT, BELT, BELT, BELT)   // two identical halves, wide enough for big screens
    .map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
@@ -379,7 +422,6 @@ function renderMenu() {
         ${online}
       </section>
     </div>
-    <div class="stats" id="stats" hidden style="margin-top:16px"></div>
     <div class="foot"><button class="btn white small" onclick="toggleGuide()">How to play</button><br><br>
       Sushi Go! is a game by Phil Walker-Harding, published by Gamewright. Not affiliated.</div>
   </div>`
@@ -392,12 +434,6 @@ function renderMenu() {
     $('create').onclick = () => createRoom()
     $('join').onclick = () => joinRoom($('code').value.trim().toUpperCase())
     if (joinCode) $('name').focus()
-    SushiOnline.Results.stats(net).then(s => {
-      if (s.games && $('stats')) {
-        $('stats').hidden = false
-        $('stats').innerHTML = `🧑 vs 🤖 so far: humans won <b>${s.humanWins}</b> of ${s.games} games, the AI won <b>${s.aiWins}</b>.`
-      }
-    }).catch(() => {})
   }
 }
 
@@ -411,16 +447,26 @@ function backToMenu() {
 // ---------------------------------------------------------------- solo game
 function startLocal() {
   match = new SushiGo.Match({ n: players }); mode = 'local'
-  lastTurn = null; lastRound = null; recorded = false; sel = null
-  renderGame()
+  lastTurn = null; lastNew = {}; roundView = null; recorded = false; sel = null; flyFrom = []
+  renderGame(true)
+}
+
+// where the cards you're playing sit in your hand right now (they'll slide from there onto your table)
+function captureFly(cards) {
+  return SushiGo.asCards(cards).map(id => {
+    const el = document.querySelector(`.hand [data-id="${id}"]`)
+    return el ? { id, rect: el.getBoundingClientRect() } : null
+  }).filter(Boolean)
 }
 
 function submit(cards) {
   sel = null
   if (mode === 'online') return playOnline(cards)
-  if (busy || match.game.done) return
+  if (busy || match.game.done || roundView) return
   busy = true
-  try { showTurn(match.playLocal(cards)) } catch (e) { console.error(e) }
+  flyFrom = captureFly(cards)
+  const before = match.game.played.map(p => p.slice())
+  try { showTurn(match.playLocal(cards), before) } catch (e) { console.error(e) }
   busy = false
   renderGame(true)
   if (match.game.done) recordResult({ humans: 1 })
@@ -434,9 +480,12 @@ function clickCard(id) {
   submit([sel, id])
 }
 
-function showTurn(res) {
-  // a finished round shows its result in the middle until your next pick
-  if (res.round_end) { lastRound = res.round_end; lastTurn = null } else { lastTurn = res.turn; lastRound = null }
+function showTurn(res, before) {
+  // a finished round opens the round review; otherwise remember what everyone just played
+  if (res.round_end) { roundView = res.round_end.round; lastTurn = null; lastNew = {}; flyFrom = []; return }
+  lastTurn = res.turn
+  lastNew = {}
+  match.game.played.forEach((p, seat) => { lastNew[seat] = p.flatMap((c, slot) => c > (before[seat][slot] || 0) ? [slot] : []) })
 }
 
 function recordResult({ humans }) {
@@ -447,90 +496,196 @@ function recordResult({ humans }) {
   SushiOnline.Results.record(net, { n: st.n_players, humans, winner }).catch(() => {})
 }
 
-// ---------------------------------------------------------------- the table
-function hubHTML(st) {
-  const n = st.n_players
-  if (st.over) {
-    const ranking = st.players.slice().sort((a, b) => b.score - a.score || b.puddings - a.puddings)
-    const medals = ['🥇', '🥈', '🥉', '4th', '5th']
-    const title = st.winner === 'You' ? 'You win! 🎉' : st.winner === 'draw' ? "It's a draw!" : `${esc(st.winner)} wins`
-    return `<div class="panel hub"><div class="label">Final result</div><h2>${title}</h2>
-      <div class="podium">${ranking.map((p, i) => `<div class="${p.is_you ? 'me' : ''}"><span>${medals[i]}</span><span>${esc(p.is_you ? 'You' : p.name)}</span><span>${p.score}</span></div>`).join('')}</div>
-      <div class="btns"><button class="btn teal" onclick="renderReview()">Review my moves</button>
-      <button class="btn white" onclick="${mode === 'online' ? 'backToMenu()' : 'startLocal()'}">${mode === 'online' ? 'Back to menu' : 'Play again'}</button></div></div>`
-  }
-  const pick = HAND[n] - total(st.hand) + 1
-  const next = st.players[(st.you + 1) % n]
-  let top = ''
-  if (lastRound) {
-    const gains = lastRound.players.slice().sort((a, b) => b.total - a.total)
-      .map(x => `<span class="chip${x.seat === st.you ? ' me' : ''}">${esc(x.seat === st.you ? 'You' : st.players[x.seat].name)} +${x.total}</span>`).join('')
-    top = `<div class="label">Round ${lastRound.round} scored</div><div class="chips">${gains}</div><div style="height:12px"></div>`
-  }
-  let body
-  if (mode === 'online' && myPick !== null) body = waitingHTML(st)
-  else if (sel !== null) {
-    const dup = match.game.hands[st.you][sel] >= 2
-    body = `<h2>🥢 Use your chopsticks?</h2>
-      <div class="chop-hint">You picked <b>${nameOf(sel)}</b>. Pick a second card${dup ? ` (click ${look(sel)[1]} again to take two)` : ''}, or keep your chopsticks for later.</div>
-      <div class="btns"><button class="btn" onclick="submit([sel])">Just ${look(sel)[1]}</button>
-      <button class="btn white" onclick="sel=null;renderGame()">Change card</button></div>`
-  } else {
-    body = `<h2>${lastRound ? `Round ${st.round}` : 'Pick a card'}</h2>
-      <p>Pick ${pick} of ${HAND[n]}${match.game.canUseChopsticks(st.you) ? ' · 🥢 chopsticks ready' : ''}</p>
-      <div class="passing"><span class="arrow">↻</span>Your hand goes to <b>${esc(next.name)}</b></div>`
-  }
-  return `<div class="panel hub" id="hub">${top}${body}</div>`
+// slide your played card(s) from the hand onto your table
+function animateFly() {
+  const me = match.mySeat, slots = lastNew[me] || []
+  flyFrom.forEach((f, i) => {
+    const target = document.querySelector(`#myrow [data-slot="${slots[i] ?? slots[0]}"]`)
+    if (!target) return
+    const to = target.getBoundingClientRect()
+    const ghost = document.createElement('div')
+    ghost.className = 'fly'
+    ghost.innerHTML = cardHTML(f.id, 'lg')
+    Object.assign(ghost.style, { left: f.rect.left + 'px', top: f.rect.top + 'px' })
+    document.body.appendChild(ghost)
+    target.style.visibility = 'hidden'
+    const scale = to.width / f.rect.width
+    ghost.animate([{ transform: 'none' }, { transform: `translate(${to.left - f.rect.left}px, ${to.top - f.rect.top}px) scale(${scale})` }],
+      { duration: 520, easing: 'cubic-bezier(.2,.8,.25,1)', delay: i * 90, fill: 'forwards' })
+      .onfinish = () => { ghost.remove(); target.style.visibility = ''; target.classList.add('land') }
+  })
+  flyFrom = []
 }
 
+// ---------------------------------------------------------------- the table
 function sideHTML(st) {
   const n = st.n_players, rr = st.round_results
   const rounds = [1, 2, 3].map(r => `<span class="rdot ${st.over || r < st.round ? 'done' : r === st.round ? 'now' : ''}">R${r}</span>`).join('')
   const done = st.over ? 1 : (HAND[n] - total(st.hand)) / HAND[n]
   const rows = st.players.slice().sort((a, b) => b.score - a.score)
-  const cell = (r, seat) => {
-    if (r < rr.length) { const x = rr[r].players[seat]; return x.own + x.maki }
-    if (r === rr.length && !st.over) return `<span class="live">${st.players[seat].round_points}</span>`
-    return ''
-  }
+  const now = st.over || roundView ? 0 : st.round
+  const cell = (r, p) => r < rr.length ? (() => { const x = rr[r].players[p.seat]; return x.own + x.maki })() : r + 1 === now ? p.live : ''
   return `<aside class="side">
-    <section class="panel"><div class="label">Round</div><div class="rounds">${rounds}</div><div class="progress"><div style="width:${done * 100}%"></div></div></section>
+    <section class="panel"><div class="label">Round</div><div class="rounds">${rounds}</div><div class="progress"><div style="width:${roundView ? 0 : done * 100}%"></div></div></section>
     <section class="panel"><div class="label">Scores</div>
-      <table class="sb"><tr><th>Player</th><th>R1</th><th>R2</th><th>R3</th><th>🍮</th><th>Total</th></tr>
+      <table class="sb"><tr><th>Player</th>${[1, 2, 3].map(r => `<th class="${r === now ? 'now' : ''}">R${r}</th>`).join('')}<th title="Puddings">🍮</th><th>Total</th></tr>
       ${rows.map(p => `<tr class="${p.is_you ? 'me' : ''}"><td>${esc(p.is_you ? 'You' : p.name)}</td>
-        ${[0, 1, 2].map(r => `<td>${cell(r, p.seat)}</td>`).join('')}
-        <td>${rr.length === 3 ? rr[2].players[p.seat].pudding : ''}</td><td class="total">${p.score}</td></tr>`).join('')}</table>
-      <div class="tips" style="margin-top:6px">Grey = this round so far (before maki).</div></section>
-    <section class="panel tips">Hands pass to the left each turn. The AIs only see what a real player could: the table and the cards they passed on.</section>
+        ${[0, 1, 2].map(r => `<td class="${r + 1 === now ? 'now' : ''}">${cell(r, p)}</td>`).join('')}
+        <td>${p.puddings}</td><td class="total">${p.score}</td></tr>`).join('')}</table>
+      <div class="tips" style="margin-top:6px">Highlighted = this round so far, counting maki as if the round ended now. Puddings score at the end of the game.</div></section>
   </aside>`
 }
 
-function renderGame(arrived = false) {
-  const st = match.state(), n = st.n_players, me = st.players[st.you]
-  const order = Array.from({ length: n - 1 }, (_, k) => (st.you + k + 1) % n)   // the seats after you, in passing order
+function promptHTML(st) {
+  if (st.over) return ''
+  if (mode === 'online' && myPick !== null) return waitingHTML()
+  if (sel !== null) {
+    const dup = match.game.hands[st.you][sel] >= 2
+    return `<span class="chop-hint">🥢 You picked <b>${nameOf(sel)}</b>. Pick a second card${dup ? ` (or ${look(sel)[1]} again)` : ''}, or keep your chopsticks.</span>
+      <button class="btn small" onclick="submit([sel])">Just ${look(sel)[1]}</button>
+      <button class="btn white small" onclick="sel=null;renderGame()">Change</button>`
+  }
+  return `<span class="muted">Click a card to play it.</span>`
+}
+
+function tableHTML(st) {
+  const n = st.n_players, me = st.players[st.you]
+  const pick = HAND[n] - total(st.hand) + 1
+  const next = st.players[(st.you + 1) % n]
   const locked = busy || st.over || myPick !== null
+  const mine = SushiGo.asCards(myPick ?? [])
   const hand = st.hand.map((c, id) => {
     if (!c) return ''
+    const chosen = id === sel || mine.includes(id)
     const disabled = locked || (sel !== null && id === sel && c < 2)
-    return `<button class="card lg${id === sel ? ' sel' : ''}" style="--c:${look(id)[2]}" data-id="${id}" ${disabled ? 'disabled' : ''}
+    return `<button class="card lg${chosen ? ' sel' : ''}" style="--c:${look(id)[2]}" data-id="${id}" ${disabled ? 'disabled' : ''}
       title="${look(id)[1]}: ${look(id)[3]}"><span class="ico">${look(id)[0]}</span><span class="n">${look(id)[1]}</span>
       <span class="r">${look(id)[3]}</span>${c > 1 ? `<span class="cnt">×${c}</span>` : ''}</button>`
   }).join('')
+  const status = `<div class="status"><span class="chip gold">Round ${st.round} · Pick ${Math.min(pick, HAND[n])} of ${HAND[n]}</span>
+    <span class="chip">↻ Your hand goes to ${esc(next.name)}</span>
+    ${match.game.canUseChopsticks(st.you) ? '<span class="chip lilac">🥢 Chopsticks ready</span>' : ''}</div>`
+  return `<section class="panel mine">
+      ${whoHTML(me, status)}
+      ${playedRow(me.played, 'md', { id: 'myrow' })}
+      <div class="prompt">${promptHTML(st)}</div>
+      <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
+    </section>`
+}
+
+function renderGame(arrived = false) {
+  const st = match.state(), n = st.n_players
+  const order = Array.from({ length: n - 1 }, (_, k) => (st.you + k + 1) % n)   // the seats after you, in passing order
+  if (roundView) {                                   // show the tables from the round that just ended
+    const res = st.round_results[roundView - 1]
+    st.players.forEach(p => { p.played = res.players[p.seat].played; p.live = res.players[p.seat].own + res.players[p.seat].maki })
+  }
   const buttons = mode === 'online' ? '' : '<button class="btn small" onclick="startLocal()">New game</button>'
+  const main = roundView ? roundReviewHTML(st) : st.over ? finalHTML(st) : tableHTML(st)
   $('app').innerHTML = header(buttons + '<button class="btn white small" onclick="backToMenu()">Menu</button>') + `<div class="game">
     <div class="board">
       <div class="opps">${order.map((seat, i) => oppHTML(st.players[seat], i === 0)).join('')}</div>
-      <div class="middle">${hubHTML(st)}</div>
-      <section class="panel mine">
-        ${whoHTML(me, match.game.canUseChopsticks(st.you) && !st.over ? '<span class="tagpill gold">🥢 chopsticks ready</span>' : '')}
-        ${playedRow(me.played, picksOf(st.you))}
-        <div class="hand ${arrived ? 'arrive' : ''}">${hand || '<span class="empty">No cards left</span>'}</div>
-      </section>
+      ${main}
     </div>
     ${sideHTML(st)}
   </div>`
   document.querySelectorAll('.hand button').forEach(b => b.onclick = () => clickCard(+b.dataset.id))
-  if (arrived && $('hub')) $('hub').classList.add('flash')
+  if (arrived && !roundView && !st.over) {
+    if (flyFrom.length) animateFly()
+    else $('hand')?.classList.add('arrive')
+  }
+}
+
+// ---------------------------------------------------------------- end of a round: review + ready
+function roundReviewHTML(st) {
+  const r = roundView, res = st.round_results[r - 1], last = r === 3
+  const s = match.summary(r)
+  const labels = ['Best', 'Good', 'Inaccuracy', 'Mistake', 'Blunder', 'Forced']
+  const tags = labels.filter(l => s.counts[l]).map(l => `<span class="tag ${l}">${s.counts[l]} ${l}</span>`).join('')
+  const gains = res.players.slice().sort((a, b) => b.total - a.total).map(x => {
+    const p = st.players[x.seat]
+    const parts = [`dishes ${x.own}`, `maki ${x.maki}`].concat(x.pudding ? [`pudding ${x.pudding > 0 ? '+' : ''}${x.pudding}`] : [])
+    return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>+${x.total}</b><small>${parts.join(' · ')}</small></div>`
+  }).join('')
+
+  const rows = s.moves.map(m => {
+    const pct = c => Math.round(m.probs[c] * 100)
+    if (m.kind === 'chopsticks') {
+      const did = m.chosen === KEEP ? 'kept your chopsticks' : `used chopsticks for <b>${nameOf(m.chosen)}</b>`
+      const ai = m.best === KEEP ? 'keep them' : `take ${nameOf(m.best)}`
+      return `<div class="prow sub"><span class="when">🥢</span><span>You ${did}</span>
+        <span class="verdict"><span class="tag ${m.label}">${m.label}</span><br>${m.label === 'Best' ? `AI agrees (${pct(m.chosen)}%)` : `AI would ${ai} (${pct(m.best)}%)`}</span></div>`
+    }
+    const cards = m.hand.map((c, id) => {
+      if (!c) return ''
+      const cls = [id === m.chosen ? 'you' : '', id === m.best && !m.forced ? 'ai' : ''].join(' ')
+      return cardHTML(id, 'sm', { count: c, cls })
+    }).join('')
+    const verdict = m.forced ? 'Only one choice'
+      : m.label === 'Best' ? `You played ${nameOf(m.chosen)}, the AI's top pick (${pct(m.chosen)}%)`
+      : `You played ${nameOf(m.chosen)} (${pct(m.chosen)}%)<br>AI: <b>${nameOf(m.best)}</b> (${pct(m.best)}%)`
+    return `<div class="prow"><span class="when">Pick ${m.pick}</span><div class="mini">${cards}</div>
+      <span class="verdict"><span class="tag ${m.label}">${m.label}</span><br>${verdict}</span></div>`
+  }).join('')
+
+  // who still has to press ready (online only; AIs never do)
+  let foot
+  if (mode === 'online') {
+    const ready = Object.fromEntries(vals(room?.ready?.[r]))
+    const humans = Object.keys(match.humans).map(Number)   // includes you
+    const waiting = humans.filter(seat => !ready[seat])
+    const meReady = !!ready[match.mySeat]
+    const names = waiting.filter(x => x !== match.mySeat).map(x => esc(match.seatName(x))).join(', ')
+    const slow = room.host === net.uid && meReady && Date.now() - (waitStart[`ready${r}`] || Date.now()) > 30000
+    foot = `<span class="wait">${meReady ? (names ? `Waiting for ${names}…` : 'Starting…') : names ? `${names} ${waiting.filter(x => x !== match.mySeat).length > 1 ? 'are' : 'is'} still reviewing.` : ''}</span>
+      ${slow && names ? `<button class="btn white small" onclick="forceReady(${r})">Continue without them</button>` : ''}
+      ${last ? '<button class="btn big" onclick="roundView=null;renderGame()">See final results</button>'
+        : `<button class="btn big" ${meReady ? 'disabled' : ''} onclick="readyUp(${r})">${meReady ? 'Ready ✓' : `Ready for round ${r + 1}`}</button>`}`
+  } else {
+    foot = `<button class="btn big" onclick="readyUp(${r})">${last ? 'See final results' : `Ready for round ${r + 1}`}</button>`
+  }
+
+  return `<section class="panel stage">
+    <div class="stage-top"><h2>Round ${r} done</h2><div class="gains">${gains}</div></div>
+    <div class="stage-body">
+      <div class="accbox"><div class="label">Your accuracy</div><div class="big">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div>
+        <div class="legend" style="margin-top:10px;justify-content:center"><span><i style="background:var(--teal)"></i>you</span><span><i style="background:var(--yellow)"></i>AI's pick</span></div></div>
+      <div class="picks">${rows || '<p style="padding:12px">No picks this round.</p>'}</div>
+    </div>
+    <div class="stage-foot">${foot}</div>
+  </section>`
+}
+
+function readyUp(r) {
+  if (mode === 'online' && r < 3) {
+    waitStart[`ready${r}`] = waitStart[`ready${r}`] || Date.now()
+    SushiOnline.Rooms.ready(net, roomCode, r, match.mySeat)
+    return renderGame()
+  }
+  roundView = null
+  renderGame(true)
+}
+
+function forceReady(r) {
+  const ready = Object.fromEntries(vals(room?.ready?.[r]))
+  Object.keys(match.humans).map(Number).filter(s => !ready[s]).forEach(s => SushiOnline.Rooms.ready(net, roomCode, r, s))
+}
+
+function finalHTML(st) {
+  const ranking = st.players.slice().sort((a, b) => b.score - a.score || b.puddings - a.puddings)
+  const medals = ['🥇', '🥈', '🥉', '4th', '5th']
+  const title = st.winner === 'You' ? 'You win! 🎉' : st.winner === 'draw' ? "It's a draw!" : `${esc(st.winner)} wins`
+  const s = match.summary()
+  return `<section class="panel stage">
+    <div class="stage-top"><h2>${title}</h2></div>
+    <div class="stage-body">
+      <div class="accbox"><div class="label">Game accuracy</div><div class="big">${s.accuracy.toFixed(0)}%</div></div>
+      <div><div class="podium">${ranking.map((p, i) => `<div class="${p.is_you ? 'me' : ''}"><span>${medals[i]}</span><span>${esc(p.is_you ? 'You' : p.name)}</span>
+        <span style="margin-left:auto;font-size:13px;color:var(--muted)">🍮 ${p.puddings}</span><span>${p.score}</span></div>`).join('')}</div></div>
+    </div>
+    <div class="stage-foot"><button class="btn teal" onclick="renderReview()">Full game review</button>
+      <button class="btn big" onclick="${mode === 'online' ? 'backToMenu()' : 'startLocal()'}">${mode === 'online' ? 'Back to menu' : 'Play again'}</button></div>
+  </section>`
 }
 
 // ---------------------------------------------------------------- review
@@ -634,7 +789,7 @@ async function joinRoom(code) {
 }
 
 function openRoom(code) {
-  roomCode = code; match = null; myPick = null; recorded = false; sel = null; mode = 'lobby'
+  roomCode = code; match = null; myPick = null; recorded = false; sel = null; roundView = null; lastTurn = null; lastNew = {}; mode = 'lobby'
   const params = new URLSearchParams(location.search); params.set('room', code)
   history.replaceState(null, '', `${location.pathname}?${params}`)
   if (unsubscribe) unsubscribe()
@@ -665,16 +820,15 @@ function renderLobby() {
   if (isHost) $('go').onclick = () => SushiOnline.Rooms.start(net, roomCode, room)
 }
 
-function waitingHTML(st) {
+function waitingHTML() {
   const picks = Object.fromEntries(vals(room?.picks?.[match.turn]))
   const waiting = Object.keys(match.humans).map(Number).filter(s => picks[s] === undefined && s !== match.mySeat)
   const names = waiting.map(s => esc(match.seatName(s))).join(', ')
   const mine = SushiGo.asCards(myPick)
-  let html = `<h2>${waiting.length ? 'Waiting…' : 'Revealing…'}</h2>
-    <p>You picked <b>${mine.map(nameOf).join(' + ')}</b>${waiting.length ? `. Waiting for ${names}.` : ''}</p>`
+  let html = `<span class="muted">You picked <b>${mine.map(nameOf).join(' + ')}</b>. ${waiting.length ? `Waiting for ${names}…` : 'Revealing…'}</span>`
   if (room.host === net.uid) {
     const slow = waiting.filter(s => Date.now() - (waitStart[`${match.turn}:${s}`] || Date.now()) > 20000)
-    html += slow.map(s => `<div class="btns"><button class="btn white small" onclick="makeAI(${s})">Let the AI play for ${esc(match.seatName(s))}</button></div>`).join('')
+    html += slow.map(s => `<button class="btn white small" onclick="makeAI(${s})">Let the AI play for ${esc(match.seatName(s))}</button>`).join('')
   }
   return html
 }
@@ -682,7 +836,7 @@ function waitingHTML(st) {
 function makeAI(seat) { SushiOnline.Rooms.makeAI(net, roomCode, seat) }
 
 function playOnline(cards) {
-  if (myPick !== null || match.game.done) return
+  if (myPick !== null || match.game.done || roundView) return
   myPick = cards
   SushiOnline.Rooms.pick(net, roomCode, match.turn, match.mySeat, cards)
   renderGame()
@@ -710,8 +864,16 @@ function sync(data) {
     const t = match.turn, picks = Object.fromEntries(vals(room.picks?.[t]).map(([s, c]) => [Number(s), c]))
     if (match.game.done || Object.keys(picks).length < room.n) break
     const thinking = Object.fromEntries(vals(room.thinking?.[t]).map(([s, v]) => [Number(s), v]))
-    showTurn(match.applyTurn(picks, thinking))
+    if (myPick !== null && !roundView) flyFrom = captureFly(myPick)
+    const before = match.game.played.map(p => p.slice())
+    showTurn(match.applyTurn(picks, thinking), before)
     myPick = null; sel = null; arrived = true
+  }
+
+  // leave the round review once every human is ready (AIs are always ready)
+  if (roundView && roundView < 3) {
+    const ready = Object.fromEntries(vals(room.ready?.[roundView]))
+    if (Object.keys(match.humans).every(s => ready[s])) { roundView = null; arrived = true; flyFrom = [] }
   }
 
   // remember when we started waiting for each human (for the "let the AI play" button)
@@ -737,8 +899,8 @@ function sync(data) {
   if (mode === 'online') renderGame(arrived)
 }
 
-// refresh the "waiting for…" line now and then
-setInterval(() => { if (mode === 'online' && match && myPick !== null) renderGame() }, 5000)
+// refresh the "waiting for…" lines now and then (and the host's "continue without them" buttons)
+setInterval(() => { if (mode === 'online' && match && (myPick !== null || roundView)) renderGame() }, 5000)
 
 // ---------------------------------------------------------------- start
 ;(async () => {

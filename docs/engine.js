@@ -1,7 +1,7 @@
 // Sushi Go! game + trained AI, running fully in the browser.
 // The Game class mirrors sushigo/game.py, scoring.py and env.py line for line, so the
 // exported networks see exactly the same observation they saw in training.
-;(function () {
+; (function () {
   const D = (typeof window !== 'undefined' ? window : globalThis).SUSHI_DATA   // written by export_web.py
   const N_TYPES = D.names.length
   const C = Object.fromEntries(D.names.map((name, i) => [name, i]))          // card name -> number
@@ -58,7 +58,7 @@
   // ---------------- scoring ----------------
 
   const NIGIRI_POINTS = [[C.EGG, 1], [C.SALMON, 2], [C.SQUID, 3],
-    [D.wasabi_slots.EGG, 3], [D.wasabi_slots.SALMON, 6], [D.wasabi_slots.SQUID, 9]]
+  [D.wasabi_slots.EGG, 3], [D.wasabi_slots.SALMON, 6], [D.wasabi_slots.SQUID, 9]]
 
   function scoreOwn(p) {
     const tempura = Math.floor(p[C.TEMPURA] / 2) * 5
@@ -310,12 +310,14 @@
     state() {
       const g = this.game, me = this.mySeat
       const winner = g.done ? g.winner() : undefined
+      const makiNow = scoreMaki(g.played.map(makiIcons))          // maki standings if the round ended now
       return {
         n_players: this.n, you: me, round: g.round, turn: this.turn, hand: g.hands[me].slice(),
         players: [...Array(this.n).keys()].map(seat => ({
           seat, name: this.seatName(seat), is_you: seat === me, is_ai: this.isAI(seat),
           played: g.played[seat].slice(), score: g.scores[seat], puddings: g.puddings[seat],
           round_points: scoreOwn(g.played[seat]), maki: makiIcons(g.played[seat]),
+          live: scoreOwn(g.played[seat]) + makiNow[seat],             // this round so far, maki included
           hand_size: sum(g.hands[seat]),
         })),
         round_results: this.roundResults,
@@ -342,8 +344,10 @@
         const legal2 = g.maskFor(me, mine[0])
         const probs2 = policyProbs(this.policy, g.obsFor(me, mine[0]), legal2)
         const chosen2 = mine.length === 2 ? mine[1] : KEEP
-        this.review.moves.push({ ...base, kind: 'chopsticks', first: mine[0], chosen: chosen2, probs: probs2,
-          ...rateMove(probs2, chosen2, legal2) })
+        this.review.moves.push({
+          ...base, kind: 'chopsticks', first: mine[0], chosen: chosen2, probs: probs2,
+          ...rateMove(probs2, chosen2, legal2)
+        })
       }
 
       // keep this round's final tables for the summary (the game clears them)
@@ -387,13 +391,15 @@
       return this.applyTurn(picks, thinking)
     }
 
-    summary() {
+    summary(round = null) {
       // accuracy = how close your picks were to the AI's favourite (forced moves don't count)
-      const rated = this.review.moves.filter(m => !m.forced)
+      // round = 1, 2 or 3 for one round only; null for the whole game
+      const moves = this.review.moves.filter(m => round === null || m.round === round)
+      const rated = moves.filter(m => !m.forced)
       const counts = Object.fromEntries(LABELS.concat('Forced').map(l => [l, 0]))
-      this.review.moves.forEach(m => { counts[m.label] += 1 })
+      moves.forEach(m => { counts[m.label] += 1 })
       const accuracy = rated.length ? 100 * sum(rated.map(m => m.score)) / rated.length : 100
-      return { accuracy, counts, moves: this.review.moves, evals: this.review.evals }
+      return { accuracy, counts, moves, evals: this.review.evals }
     }
   }
 

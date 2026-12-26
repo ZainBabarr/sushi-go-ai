@@ -138,6 +138,9 @@
       return t.update(`rooms/${code}`, values)
     },
 
+    // "ready for the next round" after the round review (AIs never need to be ready)
+    ready: (t, code, round, seat) => t.set(`rooms/${code}/ready/${round}/${seat}`, true),
+
     makeAI: (t, code, seat) => t.set(`rooms/${code}/seats/${seat}/ai`, true),
 
     finish: (t, code) => t.set(`rooms/${code}/status`, 'done'),
