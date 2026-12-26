@@ -299,10 +299,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=11"></script>
-<script src="engine.js?v=11"></script>
-<script src="firebase-config.js?v=11"></script>
-<script src="online.js?v=11"></script>
+<script src="data.js?v=12"></script>
+<script src="engine.js?v=12"></script>
+<script src="firebase-config.js?v=12"></script>
+<script src="online.js?v=12"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -404,8 +404,15 @@ function oppHTML(p, getsMyHand) {
   </section>`
 }
 
+// in an online game with other people you can't leave mid-game (solo, AI-only rooms and finished games are fine)
+function canLeave() {
+  if (!match || !mode.startsWith('online')) return true
+  return match.game.done || Object.keys(match.humans).length <= 1
+}
+const menuButton = () => canLeave() ? '<button class="btn white small" onclick="backToMenu()">Menu</button>' : ''
+
 function header(buttons) {
-  return `<header><div class="logo" onclick="backToMenu()">Sushi <span>Go!</span> AI</div><div class="btns">${buttons}
+  return `<header><div class="logo" onclick="if (canLeave()) backToMenu()">Sushi <span>Go!</span> AI</div><div class="btns">${buttons}
     <button class="btn white small" onclick="toggleGuide()">Card guide</button></div></header>`
 }
 
@@ -650,7 +657,7 @@ function renderGame(arrived = false) {
   }
   const buttons = mode === 'online' ? '' : '<button class="btn small" onclick="startLocal()">New game</button>'
   const main = roundView ? roundReviewHTML(st) : st.over ? finalHTML(st) : tableHTML(st)
-  $('app').innerHTML = header(buttons + '<button class="btn white small" onclick="backToMenu()">Menu</button>') + `<div class="game">
+  $('app').innerHTML = header(buttons + menuButton()) + `<div class="game">
     <div class="board">
       <div class="opps">${order.map((seat, i) => oppHTML(st.players[seat], i === 0)).join('')}</div>
       ${main}
@@ -813,7 +820,7 @@ function renderReview() {
   }).join('')
 
   const back = mode === 'online-review' ? 'backToMenu()' : 'startLocal()'
-  $('app').innerHTML = header('<button class="btn white small" onclick="backToMenu()">Menu</button>') + `<div class="review">
+  $('app').innerHTML = header(menuButton()) + `<div class="review">
     <aside class="side">
       <section class="panel acc"><div class="label">Your accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div></section>
       <section class="panel tips">Accuracy is how close your picks were to the trained AI's favourite move (100% = always its top choice).
