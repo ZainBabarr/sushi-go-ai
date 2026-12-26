@@ -1,0 +1,25 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "$code.matches(/^[A-Z]{4}$/)"
+      }
+    },
+    "roomIndex": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null",
+        ".validate": "$code.matches(/^[A-Z]{4}$/) && newData.isNumber()"
+      }
+    },
+    "results": {
+      ".read": true,
+      "$id": {
+        ".write": "auth != null && !data.exists()",
+        ".validate": "newData.hasChildren(['n', 'humans', 'winner', 'at'])"
+      }
+    }
+  }
+}

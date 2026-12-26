@@ -114,13 +114,38 @@
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'                      // no I or O, easy to read out
   const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
 
+  const DAY = 24 * 60 * 60 * 1000
+
+  // roomIndex/<code> = when that room was last used. It lets any browser find and delete old rooms
+  // (there's no server to do it), and lets a new room pick a code nobody is using.
+  async function cleanup(t) {
+    try {
+      const index = (await t.get('roomIndex')) || {}
+      for (const [code, at] of Object.entries(index)) {
+        if (Date.now() - at < DAY) continue
+        await t.set(`rooms/${code}`, null)
+        await t.set(`roomIndex/${code}`, null)
+      }
+    } catch (e) { console.warn('Room cleanup skipped:', e.message) }   // never blocks making a room
+  }
+  const touch = (t, code) => t.set(`roomIndex/${code}`, Date.now()).catch(() => {})
+
   const Rooms = {
     async create(t, n, name) {
-      const code = newCode()
+      await cleanup(t)
+      // pick a code that isn't in use (a room from over a day ago can be reused)
+      let code = null
+      for (let i = 0; i < 20 && !code; i++) {
+        const c = newCode()
+        const created = await t.get(`rooms/${c}/created`)
+        if (!created || Date.now() - created > DAY) code = c
+      }
+      if (!code) throw new Error('Couldn\'t find a free room code. Try again.')
       await t.set(`rooms/${code}`, {
         n, host: t.uid, status: 'lobby', created: Date.now(),
         players: { [t.uid]: { name, joined: Date.now() } },
       })
+      await touch(t, code)
       return code
     },
 
@@ -142,6 +167,7 @@
         seats[s] = s < humans.length ? { uid: humans[s][0], name: humans[s][1].name, ai: false } : { ai: true }
       }
       await t.update(`rooms/${code}`, { status: 'playing', seed: Math.floor(Math.random() * 2 ** 31), seats })
+      await touch(t, code)
     },
 
     pick: (t, code, turn, seat, card) => t.set(`rooms/${code}/picks/${turn}/${seat}`, card),
@@ -176,6 +202,7 @@
         seats[s] = v.ai || !v.uid || online[v.uid] ? { ...v } : { ...v, ai: true }
       })
       await t.update(`rooms/${code}`, { seats, status: 'playing', seed: Math.floor(Math.random() * 2 ** 31), games: (room.games || 1) + 1 })
+      await touch(t, code)
     },
   }
 
