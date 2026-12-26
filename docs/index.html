@@ -71,8 +71,10 @@
   .tagline { color: #fff; font-size: 18px; margin: 18px 0 0; text-align: center; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
   .belt { width: calc(100% + 32px); margin: 24px -16px 26px; background: #3a2d52; border-top: 4px solid var(--ink); border-bottom: 4px solid var(--ink);
           overflow: hidden; height: 74px; position: relative; flex: none; }
-  .belt::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.08) 46px 50px); }
-  .belt .track { display: flex; gap: 26px; position: absolute; top: 7px; left: 0; animation: belt 28s linear infinite; }
+  /* the track carries its own stripes (one per plate, in the gaps) so plates and stripes move together */
+  .belt .track { display: flex; align-items: center; gap: 26px; position: absolute; top: 0; bottom: 0; left: 0; padding-left: 13px;
+                 background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.09) 0 4px, transparent 4px 84px);
+                 background-position: -2px 0; animation: belt 28s linear infinite; }
   @keyframes belt { to { transform: translateX(-50%); } }
   .plate { width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); display: grid; place-items: center;
            font-size: 28px; flex: none; box-shadow: inset 0 0 0 5px var(--c, #f6c3cf); }
@@ -263,7 +265,7 @@
   .guide .item { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .guide .item .cards { display: flex; gap: 4px; }
   .guide .close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink);
-                  background: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+                  background: #fff; padding: 0; display: grid; place-items: center; cursor: pointer; }
   .shade { position: fixed; inset: 0; background: rgba(43,33,64,.35); z-index: 9; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .shade.open { opacity: 1; pointer-events: auto; }
   .guide b { font-family: var(--head); font-weight: 600; font-size: 16px; }
@@ -297,10 +299,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=8"></script>
-<script src="engine.js?v=8"></script>
-<script src="firebase-config.js?v=8"></script>
-<script src="online.js?v=8"></script>
+<script src="data.js?v=10"></script>
+<script src="engine.js?v=10"></script>
+<script src="firebase-config.js?v=10"></script>
+<script src="online.js?v=10"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -409,7 +411,7 @@ function header(buttons) {
 
 function toggleGuide(open = !$('guide').classList.contains('open')) {
   // click the dimmed background, press Esc or × to close
-  $('guide').innerHTML = `<button class="close" onclick="toggleGuide(false)" title="Close">×</button><h2>How to play</h2>
+  $('guide').innerHTML = `<button class="close" onclick="toggleGuide(false)" title="Close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1L11 11M11 1L1 11" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round"/></svg></button><h2>How to play</h2>
     <p>Each turn, everyone secretly picks one card from their hand. Picks are revealed together, then every hand passes to the left.
     Play 3 rounds; the highest score wins.</p>
     ${GUIDE.map(([ids, n, t]) => `<div class="item"><div class="cards">${[].concat(ids).map(id => cardHTML(idOf(id), 'sm')).join('')}</div>
