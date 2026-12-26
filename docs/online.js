@@ -91,7 +91,15 @@
       this.changed()
     }
     async update(path, values) {
-      Object.entries(values).forEach(([k, v]) => this.write(`${path}/${k}`, v))
+      // like Firebase: each key's old value is replaced, not merged
+      Object.entries(values).forEach(([k, v]) => {
+        const prefix = `sg:${path}/${k}`
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i)
+          if (key === prefix || key.startsWith(prefix + '/')) localStorage.removeItem(key)
+        }
+        if (v !== null) this.write(`${path}/${k}`, v)
+      })
       this.changed()
     }
     async push(path, value) {
@@ -111,6 +119,16 @@
   }
 
   // ---------------- rooms ----------------
+
+  // random order (Fisher-Yates), used to seat players randomly
+  function shuffle(list) {
+    const a = list.slice()
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]]
+    }
+    return a
+  }
 
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'                      // no I or O, easy to read out
   const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('')
@@ -161,12 +179,11 @@
     },
 
     async start(t, code, room) {
-      // humans take the first seats in the order they joined; the rest are AIs
+      // everyone who joined plus AIs for the empty seats, in a random seating order
       const humans = Object.entries(room.players).sort((a, b) => a[1].joined - b[1].joined).slice(0, room.n)
-      const seats = {}
-      for (let s = 0; s < room.n; s++) {
-        seats[s] = s < humans.length ? { uid: humans[s][0], name: humans[s][1].name, ai: false } : { ai: true }
-      }
+        .map(([uid, p]) => ({ uid, name: p.name, ai: false }))
+      const everyone = humans.concat(Array.from({ length: room.n - humans.length }, () => ({ ai: true })))
+      const seats = Object.fromEntries(shuffle(everyone).map((v, s) => [s, v]))
       await t.update(`rooms/${code}`, { status: 'playing', seed: Math.floor(Math.random() * 2 ** 31), seats })
       await touch(t, code)
     },
@@ -193,12 +210,11 @@
     // so no browser can apply an old pick to the new game. People who left become AIs.
     async rematch(t, code, room) {
       for (const key of ['picks', 'thinking']) await t.set(`rooms/${code}/${key}`, null)
+      // same people, new random seating order
       const online = room.online || {}
-      const seats = {}
-      Object.entries(room.seats || {}).forEach(([s, v]) => {
-        if (!v) return
-        seats[s] = v.ai || !v.uid || online[v.uid] ? { ...v } : { ...v, ai: true }
-      })
+      const players = Object.values(room.seats || {}).filter(Boolean)
+        .map(v => v.ai || !v.uid || online[v.uid] ? { ...v } : { ...v, ai: true })
+      const seats = Object.fromEntries(shuffle(players).map((v, s) => [s, v]))
       await t.update(`rooms/${code}`, { seats, status: 'playing', seed: Math.floor(Math.random() * 2 ** 31), games: (room.games || 1) + 1 })
       await touch(t, code)
     },
