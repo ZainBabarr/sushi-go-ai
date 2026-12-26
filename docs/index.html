@@ -153,7 +153,7 @@
   .prompt { margin-top: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
   .prompt .chop-hint { background: #efe4ff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; }
   .prompt .muted { color: var(--muted); }
-  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 14px; }
+  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 30px; }
   .hand.arrive .card { animation: arrive .45s ease backwards; }
   @keyframes arrive { from { transform: translateX(-90px); opacity: 0; } to { transform: none; opacity: 1; } }
   .fly { position: fixed; z-index: 50; pointer-events: none; transform-origin: top left; }
@@ -234,6 +234,7 @@
   .card.lg .r { font-size: 13px; margin-top: 5px; padding: 0 6px; }
   .card.lg:hover:not([disabled]) { transform: translateY(-8px) rotate(-2deg); box-shadow: 0 12px 0 var(--ink); }
   .card.lg[disabled] { cursor: default; opacity: .45; }
+  .card.lg.sel[disabled] { opacity: 1; cursor: default; }
   .card.lg.sel { transform: translateY(-16px); box-shadow: 0 16px 0 var(--ink), 0 0 0 4px var(--yellow); }
   .card .wasabi { position: absolute; top: -8px; left: -8px; font-size: 13px; background: #b6f0d8; border: 2px solid var(--ink); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; }
 
@@ -296,10 +297,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=5"></script>
-<script src="engine.js?v=5"></script>
-<script src="firebase-config.js?v=5"></script>
-<script src="online.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="engine.js?v=6"></script>
+<script src="firebase-config.js?v=6"></script>
+<script src="online.js?v=6"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -389,7 +390,7 @@ function whoHTML(p, extra = '', subExtra = '') {
     : p.is_ai ? '<span class="avatar ai">🤖</span>' : `<span class="avatar">${esc(p.name[0].toUpperCase())}</span>`
   return `<div class="who">${avatar}<div style="min-width:0"><div class="name">${esc(p.is_you ? 'You' : p.name)}</div>
     <div class="sub"><span class="badge pud" title="Puddings (scored at the end)">🍮 ${p.puddings}</span>
-      <span class="badge" title="Cards in hand">🂠 ${p.hand_size}</span>${subExtra}</div></div>${extra}
+${subExtra}</div></div>${extra}
     <div class="points"><div class="round">${p.live ?? p.round_points} <small>this round</small></div><div class="total">${p.score} total</div></div></div>`
 }
 
@@ -600,7 +601,6 @@ function tableHTML(st) {
         <div class="stat pud"><span class="em">🍮</span><div><span class="big">${me.puddings}</span><small>puddings</small></div></div>
         <div class="stat ${chopReady ? 'on' : chopsOnTable ? '' : 'off'}"><span class="em">🥢</span><div><span class="big">${chopsOnTable}</span>
           <small>${chopReady ? 'chopsticks ready' : chopsOnTable ? 'chopsticks (need 2 cards)' : 'no chopsticks'}</small></div></div>
-        <div class="stat"><span class="em">🂠</span><div><span class="big">${me.hand_size}</span><small>cards in hand</small></div></div>
       </div>
       <div class="centre">
         ${status}
