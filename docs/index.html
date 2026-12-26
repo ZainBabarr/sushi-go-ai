@@ -127,14 +127,30 @@
   .pick .alts { font-size: 12px; }
 
   /* your table: status strip, played cards, prompt, hand */
-  .mine { flex: 1; min-height: 0; padding: 12px 16px 16px; border-radius: 22px; background: #fff3d6; display: flex; flex-direction: column; }
-  .status { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 14px; }
+  .mine { flex: 1; min-height: 0; padding: 14px 18px 16px; border-radius: 22px; background: #fff3d6;
+          display: grid; grid-template-columns: 170px 1fr 150px; gap: 16px; }
+  .mine .info { display: flex; flex-direction: column; gap: 10px; }
+  .mine .info .who { margin-bottom: 4px; }
+  .stat { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 12px; }
+  .stat .big { font-family: var(--head); font-weight: 700; font-size: 30px; line-height: 1; }
+  .stat .em { font-size: 26px; }
+  .stat small { display: block; font-size: 12px; color: var(--muted); line-height: 1.1; }
+  .stat.pud { background: #f6d7b5; }
+  .stat.on { background: #e2d3ff; }
+  .stat.off { opacity: .55; }
+  .mine .centre { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .mine .status { justify-content: center; margin: 0; }
+  .mine .row { justify-content: center; min-height: 132px; gap: 10px; margin-top: 12px; }
+  .mine .row .empty { font-size: 15px; }
+  .roundpts { text-align: center; align-self: start; background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 10px 6px 12px; }
+  .roundpts .num { font-family: var(--head); font-weight: 700; font-size: 64px; line-height: 1; color: var(--red); }
+  .status { display: flex; flex-wrap: wrap; gap: 6px; }
   .status .chip { font-size: 13px; padding: 2px 10px; }
   .chip { background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 10px; font-size: 14px; font-family: var(--head); font-weight: 600; white-space: nowrap; }
   .chip.me, .chip.gold { background: var(--yellow); }
   .chip.lilac { background: #e2d3ff; }
   .mine .row { min-height: 80px; gap: 8px; }
-  .prompt { margin-top: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; margin-top: 4px; }
+  .prompt { margin-top: auto; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
   .prompt .chop-hint { background: #efe4ff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; }
   .prompt .muted { color: var(--muted); }
   .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 14px; }
@@ -209,9 +225,9 @@
   .card.sm .n { font-size: 9.5px; margin-top: 2px; letter-spacing: -.2px; white-space: nowrap; }
   .card.sm .cnt { top: -8px; right: -8px; min-width: 20px; height: 20px; font-size: 11px; }
   .card.new { box-shadow: 0 0 0 3px var(--yellow); }
-  .card.md { width: 64px; height: 80px; border-width: 2.5px; border-radius: 10px; padding-top: 7px; }
-  .card.md .ico { width: 40px; height: 40px; font-size: 22px; border: 0; }
-  .card.md .n { font-size: 11.5px; margin-top: 3px; white-space: nowrap; letter-spacing: -.2px; }
+  .card.md { width: 100px; height: 128px; border-width: 3px; border-radius: 14px; padding-top: 12px; }
+  .card.md .ico { width: 62px; height: 62px; font-size: 35px; border: 0; }
+  .card.md .n { font-size: 16px; margin-top: 8px; white-space: nowrap; letter-spacing: -.2px; }
   .card.lg { width: 124px; height: 168px; padding-top: 14px; cursor: pointer; box-shadow: 0 6px 0 var(--ink); border-radius: 16px; transition: transform .12s ease, box-shadow .12s ease; }
   .card.lg .ico { width: 70px; height: 70px; font-size: 40px; }
   .card.lg .n { font-size: 19px; margin-top: 9px; }
@@ -243,8 +259,12 @@
            padding: 18px; overflow: auto; transform: translateX(105%); transition: transform .22s ease; z-index: 10; box-shadow: -8px 0 0 rgba(43,33,64,.25); }
   .guide.open { transform: none; }
   .guide h2 { margin: 0 0 6px; font-size: 26px; }
-  .guide .item { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .guide .item .card { transform: scale(.95); }
+  .guide .item { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .guide .item .cards { display: flex; gap: 4px; }
+  .guide .close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink);
+                  background: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+  .shade { position: fixed; inset: 0; background: rgba(43,33,64,.35); z-index: 9; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .shade.open { opacity: 1; pointer-events: auto; }
   .guide b { font-family: var(--head); font-weight: 600; font-size: 16px; }
   .guide p { font-size: 14px; line-height: 1.45; color: #4a3f5c; }
 
@@ -259,7 +279,9 @@
     .card.lg .n { font-size: 14px; } .card.lg .r { font-size: 11px; }
     .stage-body { grid-template-columns: 1fr; }
     .prow { grid-template-columns: 1fr; }
-    .status { margin-left: 0; }
+    .mine { grid-template-columns: 1fr; }
+    .mine .info { flex-direction: row; flex-wrap: wrap; }
+    .card.md { width: 64px; height: 82px; } .card.md .ico { width: 38px; height: 38px; font-size: 21px; } .card.md .n { font-size: 11px; }
     header { height: auto; padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
     .logo { font-size: 22px; }
     header .btns { gap: 6px; }
@@ -270,13 +292,14 @@
 </head>
 <body>
   <div id="app" style="height:100%"></div>
+  <div class="shade" id="shade" onclick="toggleGuide(false)"></div>
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=3"></script>
-<script src="engine.js?v=3"></script>
-<script src="firebase-config.js?v=3"></script>
-<script src="online.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="engine.js?v=4"></script>
+<script src="firebase-config.js?v=4"></script>
+<script src="online.js?v=4"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -303,7 +326,7 @@ const GUIDE = [
   ['SASHIMI', 'Sashimi', 'A set of 3 scores 10. Fewer than 3 scores nothing.'],
   ['DUMPLING', 'Dumpling', '1, 3, 6, 10, then 15 points for 5 or more.'],
   ['MAKI_2', 'Maki rolls', 'Count the rolls on your maki cards. Most rolls: 6 points. Second most: 3. Ties split the points.'],
-  ['SALMON', 'Nigiri', 'Egg 1, salmon 2, squid 3 points.'],
+  [['EGG', 'SALMON', 'SQUID'], 'Nigiri', 'Egg 1, salmon 2, squid 3 points.'],
   ['WASABI', 'Wasabi', 'The next nigiri you take is placed on it and scores triple (squid on wasabi = 9).'],
   ['CHOPSTICKS', 'Chopsticks', 'Worth nothing, but on a later turn you can take TWO cards from your hand. The chopsticks then go back into the hand you pass on.'],
   ['PUDDING', 'Pudding', 'Kept until the end of the game. Most puddings: +6. Fewest: −6 (no penalty with 2 players).'],
@@ -382,14 +405,17 @@ function header(buttons) {
     <button class="btn white small" onclick="toggleGuide()">Card guide</button></div></header>`
 }
 
-function toggleGuide() {
-  $('guide').innerHTML = `<h2>How to play</h2>
+function toggleGuide(open = !$('guide').classList.contains('open')) {
+  // click the dimmed background, press Esc or × to close
+  $('guide').innerHTML = `<button class="close" onclick="toggleGuide(false)" title="Close">×</button><h2>How to play</h2>
     <p>Each turn, everyone secretly picks one card from their hand. Picks are revealed together, then every hand passes to the left.
     Play 3 rounds; the highest score wins.</p>
-    ${GUIDE.map(([id, n, t]) => `<div class="item">${cardHTML(idOf(id), 'sm')}<div><b>${n}</b><br>${t}</div></div>`).join('')}
-    <p style="margin-top:16px"><button class="btn" onclick="toggleGuide()">Got it</button></p>`
-  $('guide').classList.toggle('open')
+    ${GUIDE.map(([ids, n, t]) => `<div class="item"><div class="cards">${[].concat(ids).map(id => cardHTML(idOf(id), 'sm')).join('')}</div>
+      <div><b>${n}</b><br>${t}</div></div>`).join('')}`
+  $('guide').classList.toggle('open', open)
+  $('shade').classList.toggle('open', open)
 }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('guide').classList.contains('open')) toggleGuide(false) })
 
 // ---------------------------------------------------------------- title screen
 function renderMenu() {
@@ -564,13 +590,24 @@ function tableHTML(st) {
       <span class="r">${look(id)[3]}</span>${c > 1 ? `<span class="cnt">×${c}</span>` : ''}</button>`
   }).join('')
   const status = `<div class="status"><span class="chip gold">Round ${st.round} · Pick ${Math.min(pick, HAND[n])} of ${HAND[n]}</span>
-    <span class="chip">↻ Your hand goes to ${esc(next.name)}</span>
-    ${match.game.canUseChopsticks(st.you) ? '<span class="chip lilac">🥢 Chopsticks ready</span>' : ''}</div>`
+    <span class="chip">↻ Your hand goes to ${esc(next.name)}</span></div>`
+  const chopsOnTable = me.played[idOf('CHOPSTICKS')] || 0
+  const chopReady = match.game.canUseChopsticks(st.you)
   return `<section class="panel mine">
-      ${whoHTML(me, status)}
-      ${playedRow(me.played, 'md', { id: 'myrow' })}
-      <div class="prompt">${promptHTML(st)}</div>
-      <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
+      <div class="info">
+        <div class="who"><span class="avatar me">${esc((myName || 'Y')[0].toUpperCase())}</span><div class="name">You</div></div>
+        <div class="stat pud"><span class="em">🍮</span><div><span class="big">${me.puddings}</span><small>puddings</small></div></div>
+        <div class="stat ${chopReady ? 'on' : chopsOnTable ? '' : 'off'}"><span class="em">🥢</span><div><span class="big">${chopsOnTable}</span>
+          <small>${chopReady ? 'chopsticks ready' : chopsOnTable ? 'chopsticks (need 2 cards)' : 'no chopsticks'}</small></div></div>
+        <div class="stat"><span class="em">🂠</span><div><span class="big">${me.hand_size}</span><small>cards in hand</small></div></div>
+      </div>
+      <div class="centre">
+        ${status}
+        ${playedRow(me.played, 'md', { id: 'myrow' })}
+        <div class="prompt">${promptHTML(st)}</div>
+        <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
+      </div>
+      <div class="roundpts"><div class="label">This round</div><div class="num">${me.live ?? me.round_points}</div><div class="label">points</div></div>
     </section>`
 }
 
