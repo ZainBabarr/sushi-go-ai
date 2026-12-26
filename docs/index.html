@@ -259,10 +259,29 @@
   .review-main { display: grid; grid-template-rows: auto 1fr; gap: 14px; min-height: 0; }
   .chart svg { display: block; }
   .moves { overflow: auto; padding: 4px 6px !important; }
-  .move { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
-  .move.sub { padding-left: 30px; grid-template-columns: 90px 1fr auto; background: #faf3ff; }
-  .move .when { font-family: var(--head); font-size: 13px; color: var(--muted); }
-  .move .why { color: var(--muted); font-size: 13px; }
+  .moves .legend { padding: 6px 8px 10px; }
+  .round-drop { border: 2px solid var(--ink); border-radius: 16px; background: #fff; margin-bottom: 10px; overflow: hidden; }
+  .round-drop summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 14px; background: #fff7e6; }
+  .round-drop summary::-webkit-details-marker { display: none; }
+  .round-drop summary::before { content: '▸'; font-size: 14px; transition: transform .15s; }
+  .round-drop[open] summary::before { transform: rotate(90deg); }
+  .round-drop[open] summary { border-bottom: 2px solid var(--line); }
+  .round-drop .rname { font-family: var(--head); font-weight: 700; font-size: 20px; }
+  .round-drop .rpts { font-family: var(--head); font-weight: 600; color: var(--muted); }
+  .round-drop .racc { font-family: var(--head); font-weight: 700; font-size: 24px; }
+  .round-drop .tags { margin: 0; justify-content: flex-start; }
+  .prow { display: grid; grid-template-columns: 62px 1fr 230px; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .prow:last-child { border-bottom: 0; }
+  .prow.sub { background: #faf3ff; }
+  .prow .when { font-family: var(--head); font-weight: 600; color: var(--muted); font-size: 13px; }
+  .prow .mini { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+  .prow .card.sm.you { box-shadow: 0 0 0 3px var(--teal); }
+  .prow .card.sm.ai { box-shadow: 0 0 0 3px var(--yellow); }
+  .prow .card.sm.you.ai { box-shadow: 0 0 0 3px var(--teal), 0 0 0 6px var(--yellow); }
+  .prow .verdict { font-size: 13px; line-height: 1.35; }
+  .prow .verdict .tag { display: inline-block; margin-bottom: 3px; }
+  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
 
   /* ---------- card guide drawer ---------- */
   .guide { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; max-width: 100%; background: var(--cream); border-left: 3px solid var(--ink);
@@ -338,6 +357,7 @@
     .stage-foot { justify-content: center; flex-direction: column; align-items: stretch; }
     .stage-foot .wait { margin: 0; text-align: center; }
     .stage-foot .btn { width: 100%; }
+    .prow { grid-template-columns: 1fr; gap: 6px; }
     .stage { padding: 14px; }
   }
 </style>
@@ -348,10 +368,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=24"></script>
-<script src="engine.js?v=24"></script>
-<script src="firebase-config.js?v=24"></script>
-<script src="online.js?v=24"></script>
+<script src="data.js?v=25"></script>
+<script src="engine.js?v=25"></script>
+<script src="firebase-config.js?v=25"></script>
+<script src="online.js?v=25"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -870,50 +890,46 @@ function renderReview() {
   // evaluation chart: your expected lead before each pick (value network), then the real final lead.
   // each dot is coloured by your worst decision that turn
   const drawChart = W => {
-  const ev = s.evals, H = 170, pad = 54
-  const rank = l => labels.indexOf(l === 'Forced' ? 'Best' : l)
-  const worst = t => s.moves.filter(m => m.turn === t).sort((a, b) => rank(b.label) - rank(a.label))[0]
-  const top = Math.max(10, ...ev.map(e => Math.abs(e.lead)))
-  const x = i => pad + i * (W - 2 * pad) / Math.max(1, ev.length - 1)
-  const y = v => H / 2 - v * (H / 2 - 18) / top
-  const line = ev.map((e, i) => `${x(i).toFixed(1)},${y(e.lead).toFixed(1)}`).join(' ')
-  const area = `${x(0)},${y(0)} ${line} ${x(ev.length - 1)},${y(0)}`
-  const rounds = [1, 2].map(r => { const i = r * HAND[n]; return `<line x1="${x(i)}" y1="8" x2="${x(i)}" y2="${H - 8}" stroke="#d8cbb8" stroke-dasharray="4 4"/>` }).join('')
-  const roundLabels = [0, 1, 2].map(r => `<text x="${x(r * HAND[n] + HAND[n] / 2)}" y="${H - 4}" fill="#7a6f86" font-size="11" text-anchor="middle" font-family="Fredoka">Round ${r + 1}</text>`).join('')
-  const colors = { Best: '#2fbf71', Good: '#4b8fe2', Inaccuracy: '#e3b505', Mistake: '#f07c2e', Blunder: '#d7263d', Forced: '#9a92a6' }
-  const dots = ev.filter(e => !e.final).map((e, i) => {
-    const m = worst(e.turn)
-    return `<circle cx="${x(i)}" cy="${y(e.lead)}" r="5.5" fill="${colors[m.label]}" stroke="#2b2140" stroke-width="2">
-      <title>Round ${m.round}, pick ${m.pick}: ${m.label} · expected lead ${e.lead >= 0 ? '+' : ''}${e.lead.toFixed(1)}</title></circle>`
-  }).join('')
-  const final = ev[ev.length - 1]
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-      <polygon points="${area}" fill="rgba(232,69,60,.12)"/>
-      <line x1="${pad}" y1="${y(0)}" x2="${W - pad}" y2="${y(0)}" stroke="#2b2140" stroke-width="1.5"/>
-      <text x="4" y="${y(0) + 4}" fill="#7a6f86" font-size="11" font-family="Fredoka">even</text>
-      <text x="4" y="16" fill="#7a6f86" font-size="11" font-family="Fredoka">ahead</text>
-      <text x="4" y="${H - 22}" fill="#7a6f86" font-size="11" font-family="Fredoka">behind</text>
-      ${rounds}${roundLabels}
-      <polyline points="${line}" fill="none" stroke="#e8453c" stroke-width="3" stroke-linejoin="round"/>${dots}
-      <circle cx="${x(ev.length - 1)}" cy="${y(final.lead)}" r="7" fill="#ffc93c" stroke="#2b2140" stroke-width="2.5"><title>Final: ${final.lead >= 0 ? '+' : ''}${final.lead}</title></circle>
-    </svg>`
+    const ev = s.evals, H = 170, pad = 54
+    const rank = l => labels.indexOf(l === 'Forced' ? 'Best' : l)
+    const worst = t => s.moves.filter(m => m.turn === t).sort((a, b) => rank(b.label) - rank(a.label))[0]
+    const top = Math.max(10, ...ev.map(e => Math.abs(e.lead)))
+    const x = i => pad + i * (W - 2 * pad) / Math.max(1, ev.length - 1)
+    const y = v => H / 2 - v * (H / 2 - 18) / top
+    const line = ev.map((e, i) => `${x(i).toFixed(1)},${y(e.lead).toFixed(1)}`).join(' ')
+    const area = `${x(0)},${y(0)} ${line} ${x(ev.length - 1)},${y(0)}`
+    const rounds = [1, 2].map(r => { const i = r * HAND[n]; return `<line x1="${x(i)}" y1="8" x2="${x(i)}" y2="${H - 8}" stroke="#d8cbb8" stroke-dasharray="4 4"/>` }).join('')
+    const roundLabels = [0, 1, 2].map(r => `<text x="${x(r * HAND[n] + HAND[n] / 2)}" y="${H - 4}" fill="#7a6f86" font-size="11" text-anchor="middle" font-family="Fredoka">Round ${r + 1}</text>`).join('')
+    const colors = { Best: '#2fbf71', Good: '#4b8fe2', Inaccuracy: '#e3b505', Mistake: '#f07c2e', Blunder: '#d7263d', Forced: '#9a92a6' }
+    const dots = ev.filter(e => !e.final).map((e, i) => {
+      const m = worst(e.turn)
+      return `<circle cx="${x(i)}" cy="${y(e.lead)}" r="5.5" fill="${colors[m.label]}" stroke="#2b2140" stroke-width="2">
+        <title>Round ${m.round}, pick ${m.pick}: ${m.label} · expected lead ${e.lead >= 0 ? '+' : ''}${e.lead.toFixed(1)}</title></circle>`
+    }).join('')
+    const final = ev[ev.length - 1]
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+        <polygon points="${area}" fill="rgba(232,69,60,.12)"/>
+        <line x1="${pad}" y1="${y(0)}" x2="${W - pad}" y2="${y(0)}" stroke="#2b2140" stroke-width="1.5"/>
+        <text x="4" y="${y(0) + 4}" fill="#7a6f86" font-size="11" font-family="Fredoka">even</text>
+        <text x="4" y="16" fill="#7a6f86" font-size="11" font-family="Fredoka">ahead</text>
+        <text x="4" y="${H - 22}" fill="#7a6f86" font-size="11" font-family="Fredoka">behind</text>
+        ${rounds}${roundLabels}
+        <polyline points="${line}" fill="none" stroke="#e8453c" stroke-width="3" stroke-linejoin="round"/>${dots}
+        <circle cx="${x(ev.length - 1)}" cy="${y(final.lead)}" r="7" fill="#ffc93c" stroke="#2b2140" stroke-width="2.5"><title>Final: ${final.lead >= 0 ? '+' : ''}${final.lead}</title></circle>
+      </svg>`
   }
 
-  const rows = s.moves.map(m => {
-    const pct = c => Math.round(m.probs[c] * 100)
-    if (m.kind === 'chopsticks') {
-      const did = m.chosen === KEEP ? 'kept your chopsticks' : `used chopsticks for <b>${nameOf(m.chosen)}</b>`
-      const why = m.label === 'Best' ? `the AI agrees (${pct(m.chosen)}%)`
-        : `AI would ${m.best === KEEP ? 'keep them' : `take ${nameOf(m.best)}`} (${pct(m.best)}%)`
-      return `<div class="move sub"><span class="when">🥢 Chopsticks</span><span>You ${did} <span class="why">· ${why}</span></span>
-        <span class="tag ${m.label}">${m.label}</span></div>`
-    }
-    const why = m.forced ? 'only one choice'
-      : m.label === 'Best' ? `the AI's top choice (${pct(m.chosen)}%)`
-      : `AI preferred ${nameOf(m.best)} (${pct(m.best)}%) · yours ${pct(m.chosen)}%`
-    return `<div class="move"><span class="when">Round ${m.round} · Pick ${m.pick}</span>
-      <span>You took <b>${nameOf(m.chosen)}</b> <span class="why">· ${why}</span></span>
-      <span class="tag ${m.label}">${m.label}</span></div>`
+  // one drop-down per round: that round's accuracy and points, then every pick with the hand you had
+  const st = match.state()
+  const roundsHTML = [1, 2, 3].map(r => {
+    const rs = match.summary(r), res = st.round_results[r - 1]
+    const gained = res ? res.players[st.you].total : 0
+    const rtags = labels.filter(l => rs.counts[l]).map(l => `<span class="tag ${l}">${rs.counts[l]} ${l}</span>`).join('')
+    return `<details class="round-drop"${r === 1 ? ' open' : ''}>
+      <summary><span class="rname">Round ${r}</span><span class="rpts">+${gained} pts</span>
+        <span class="racc" style="color:${accColor(rs.accuracy)}">${rs.accuracy.toFixed(0)}%</span><span class="tags">${rtags}</span></summary>
+      <div class="picks">${rs.moves.map(pickRowHTML).join('')}</div>
+    </details>`
   }).join('')
 
   const back = mode === 'online-review' ? 'backToMenu()' : 'startLocal()'
@@ -928,7 +944,8 @@ function renderReview() {
     </aside>
     <div class="review-main">
       <section class="panel chart"><div class="label">How the game went</div><div id="chartbox"></div></section>
-      <section class="panel moves">${rows}</section>
+      <section class="panel moves"><div class="legend"><span><i style="background:var(--teal)"></i>your pick</span><span><i style="background:var(--yellow)"></i>AI's pick</span>
+        <span>Click a round to open or close it.</span></div>${roundsHTML}</section>
     </div>
   </div>`
 
@@ -936,6 +953,28 @@ function renderReview() {
   const draw = () => { const box = $('chartbox'); if (box) box.innerHTML = drawChart(Math.max(300, box.clientWidth)) }
   draw()
   window.onresize = () => { if (mode.endsWith('review')) draw() }
+}
+
+// one pick in the review: the hand you had (your card in teal, the AI's choice in yellow) and the verdict
+function pickRowHTML(m) {
+  const pct = c => Math.round(m.probs[c] * 100)
+  if (m.kind === 'chopsticks') {
+    const did = m.chosen === KEEP ? 'kept your chopsticks' : `used chopsticks for <b>${nameOf(m.chosen)}</b>`
+    const ai = m.best === KEEP ? 'keep them' : `take ${nameOf(m.best)}`
+    return `<div class="prow sub"><span class="when">🥢</span><span>You ${did}</span>
+      <span class="verdict"><span class="tag ${m.label}">${m.label}</span><br>${m.label === 'Best' ? `AI agrees (${pct(m.chosen)}%)` : `AI would ${ai} (${pct(m.best)}%)`}</span></div>`
+  }
+  const cards = m.hand.map((c, id) => {
+    if (!c) return ''
+    const cls = [id === m.chosen ? 'you' : '', id === m.best && !m.forced ? 'ai' : ''].join(' ')
+    return cardHTML(id, 'sm', { count: c, cls })
+  }).join('')
+  const verdict = m.auto ? 'Time ran out, the AI picked for you'
+    : m.forced ? 'Only one choice'
+    : m.label === 'Best' ? `You played ${nameOf(m.chosen)}, the AI's top pick (${pct(m.chosen)}%)`
+    : `You played ${nameOf(m.chosen)} (${pct(m.chosen)}%)<br>AI: <b>${nameOf(m.best)}</b> (${pct(m.best)}%)`
+  return `<div class="prow"><span class="when">Pick ${m.pick}</span><div class="mini">${cards}</div>
+    <span class="verdict"><span class="tag ${m.label}">${m.label}</span><br>${verdict}</span></div>`
 }
 
 function leaveReview() { mode = mode === 'online-review' ? 'online' : 'local'; renderGame() }
