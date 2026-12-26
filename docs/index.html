@@ -291,6 +291,43 @@
     header .btn.small { font-size: 13px; padding: 4px 10px; }
     .side .tips:last-child { display: none; }
   }
+  /* phones: your table becomes a compact header row (you, puddings, chopsticks, round points) above the cards */
+  @media (max-width: 600px) {
+    .game { padding: 0 10px 10px; gap: 10px; }
+    .mine { grid-template-columns: 1fr auto; gap: 10px; padding: 12px; }
+    .mine .info { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .mine .info .who { margin: 0 4px 0 0; }
+    .mine .info .avatar { width: 30px; height: 30px; font-size: 15px; }
+    .stat { padding: 3px 9px; gap: 5px; border-radius: 99px; }
+    .stat .em { font-size: 15px; }
+    .stat .big { font-size: 17px; }
+    .stat small { display: none; }
+    .stat.off { display: none; }
+    .roundpts { grid-column: 2; grid-row: 1; padding: 4px 12px 6px; border-radius: 14px; }
+    .roundpts .num { font-size: 30px; }
+    .roundpts .label { font-size: 9px; letter-spacing: .8px; }
+    .mine .centre { grid-column: 1 / -1; }
+    .status .chip { font-size: 11px; padding: 1px 8px; }
+    .mine .row { min-height: 76px; gap: 6px; margin-top: 10px; }
+    .card.md { width: 56px; height: 72px; padding-top: 6px; border-width: 2px; border-radius: 10px; }
+    .card.md .ico { width: 34px; height: 34px; font-size: 19px; }
+    .card.md .n { font-size: 10px; margin-top: 3px; }
+    .prompt { gap: 8px; text-align: center; font-size: 14px; margin-top: 6px; }
+    .prompt .chop-hint, .prompt .muted { flex-basis: 100%; }
+    .hand { gap: 8px; padding-top: 20px; }
+    .card.lg { width: 72px; height: 100px; padding-top: 8px; border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
+    .card.lg .ico { width: 42px; height: 42px; font-size: 23px; }
+    .card.lg .n { font-size: 12.5px; margin-top: 5px; }
+    .card.lg .r { font-size: 9.5px; margin-top: 2px; }
+    .card.lg:hover:not([disabled]) { transform: none; box-shadow: 0 4px 0 var(--ink); }
+    .card.lg.sel { transform: translateY(-10px); }
+    .card .cnt { top: -8px; right: -8px; min-width: 20px; height: 20px; font-size: 11px; }
+    /* end-of-round and final screen buttons: centred, full width */
+    .stage-foot { justify-content: center; flex-direction: column; align-items: stretch; }
+    .stage-foot .wait { margin: 0; text-align: center; }
+    .stage-foot .btn { width: 100%; }
+    .stage { padding: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -299,10 +336,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=14"></script>
-<script src="engine.js?v=14"></script>
-<script src="firebase-config.js?v=14"></script>
-<script src="online.js?v=14"></script>
+<script src="data.js?v=16"></script>
+<script src="engine.js?v=16"></script>
+<script src="firebase-config.js?v=16"></script>
+<script src="online.js?v=16"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
