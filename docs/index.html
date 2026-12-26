@@ -280,6 +280,7 @@
   .round-drop[open] summary { border-bottom: 2px solid var(--line); }
   .round-drop .rname { font-family: var(--head); font-weight: 700; font-size: 20px; }
   .round-drop .rpts { font-family: var(--head); font-weight: 600; color: var(--muted); }
+  .round-drop .rpts small { font-family: var(--body); font-size: 12px; }
   .round-drop .racc { font-family: var(--head); font-weight: 700; font-size: 24px; }
   .round-drop .tags { margin: 0; justify-content: flex-start; }
   .prow { display: grid; grid-template-columns: 62px 1fr 230px; gap: 12px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
@@ -380,10 +381,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=32"></script>
-<script src="engine.js?v=32"></script>
-<script src="firebase-config.js?v=32"></script>
-<script src="online.js?v=32"></script>
+<script src="data.js?v=33"></script>
+<script src="engine.js?v=33"></script>
+<script src="firebase-config.js?v=33"></script>
+<script src="online.js?v=33"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -441,6 +442,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const vals = o => o ? Object.entries(o).filter(([, v]) => v !== null && v !== undefined) : []   // Firebase may send arrays
 const total = a => a.reduce((x, y) => x + y, 0)
 const accColor = pct => `hsl(${Math.round(Math.max(0, Math.min(100, pct)) * 1.2)}, 72%, 40%)`   // 0% red → 100% green
+const signed = n => n < 0 ? `−${-n}` : `+${n}`                                                  // +5, −3
 const cleanName = name => String(name ?? '').trim().slice(0, 16) || 'Player'                    // names from the database
 
 // is this pick (from the database) something that seat could really play right now?
@@ -877,7 +879,7 @@ function showRoundSummary(res) {
   const st = match.state(), s = match.summary(res.round)
   const gains = res.players.slice().sort((a, b) => b.total - a.total).map(x => {
     const p = st.players[x.seat]
-    return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>+${x.total}</b><small>cards ${x.own} · maki ${x.maki}</small></div>`
+    return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>${signed(x.total)}</b><small>cards ${x.own} · maki ${x.maki}</small></div>`
   }).join('')
   const box = document.createElement('div')
   box.className = 'toast panel'
@@ -963,10 +965,13 @@ function renderReview() {
   const st = match.state()
   const roundsHTML = [1, 2, 3].map(r => {
     const rs = match.summary(r), res = st.round_results[r - 1]
-    const gained = res ? res.players[st.you].total : 0
+    const mine = res ? res.players[st.you] : null
+    const gained = mine ? mine.total : 0
+    // round 3 also counts the end-of-game pudding score (it can be negative)
+    const pud = mine && mine.pudding ? ` <small>(pudding ${signed(mine.pudding)})</small>` : ''
     const rtags = labels.filter(l => rs.counts[l]).map(l => `<span class="tag ${l}">${rs.counts[l]} ${l}</span>`).join('')
     return `<details class="round-drop"${r === 1 ? ' open' : ''}>
-      <summary><span class="rname">Round ${r}</span><span class="rpts">+${gained} pts</span>
+      <summary><span class="rname">Round ${r}</span><span class="rpts">${signed(gained)} pts${pud}</span>
         <span class="racc" style="color:${accColor(rs.accuracy)}">${rs.accuracy.toFixed(0)}%</span><span class="tags">${rtags}</span></summary>
       <div class="picks">${rs.moves.map(pickRowHTML).join('')}</div>
     </details>`
