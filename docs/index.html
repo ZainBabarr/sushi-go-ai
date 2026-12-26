@@ -163,9 +163,6 @@
   .prompt .chop-hint { background: #efe4ff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; }
   .prompt .muted { color: var(--muted); }
   .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 30px; }
-  /* new hand slides in from the right (your old one slides out to the left) */
-  .hand.incoming .card { animation: incoming .38s ease-out .26s backwards; }
-  @keyframes incoming { from { transform: translateX(180px); opacity: 0; } to { transform: none; opacity: 1; } }
   .fly { position: fixed; z-index: 50; pointer-events: none; transform-origin: top left; }
   /* your card lands with a small bump */
   .card.land { animation: land .45s ease-out; }
@@ -368,10 +365,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=25"></script>
-<script src="engine.js?v=25"></script>
-<script src="firebase-config.js?v=25"></script>
-<script src="online.js?v=25"></script>
+<script src="data.js?v=26"></script>
+<script src="engine.js?v=26"></script>
+<script src="firebase-config.js?v=26"></script>
+<script src="online.js?v=26"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -462,7 +459,7 @@ let lastNew = {}                   // seat -> table slots that got a card last t
 let popShown = false               // opponents' new cards only pop in once
 let flyFrom = []                   // where your played cards sat in your hand (they slide from there)
 let oldHand = null                 // a copy of your previous hand, slid out to the left when the new one arrives
-let newHand = false                // the hand on screen is new: slide it in from the right
+let newHand = null                 // 'pass' = a hand came from the player before you, 'deal' = a fresh deal
 
 // online
 let net = null                     // transport from online.js (null = online play is off)
@@ -517,7 +514,7 @@ function whoHTML(p, extra = '', subExtra = '') {
 function oppHTML(p, getsMyHand) {
   const left = mode === 'online' && leftSeats().includes(p.seat)
   const tags = (getsMyHand ? '<span class="tagpill">gets your hand</span>' : '') + (left ? '<span class="tagpill" style="background:var(--red)">left</span>' : '')
-  return `<section class="panel opp">
+  return `<section class="panel opp" data-seat="${p.seat}">
     ${whoHTML(p, '', tags)}
     ${playedRow(p.played, 'sm', { pop: popShown ? [] : lastNew[p.seat] || [] })}
     ${pickLine(p.seat)}
@@ -605,7 +602,7 @@ function backToMenu() {
 
 // ---------------------------------------------------------------- solo game
 function startLocal() {
-  match = new SushiGo.Match({ n: players }); mode = 'local'
+  match = new SushiGo.Match({ n: players }); mode = 'local'; newHand = 'deal'
   lastTurn = null; lastNew = {}; recorded = false; sel = null; flyFrom = []
   renderGame(true)
 }
@@ -641,8 +638,8 @@ function clickCard(id) {
 }
 
 function showTurn(res, before) {
-  // a new hand is coming (passed to you, or freshly dealt)
-  newHand = true
+  // a new hand is coming: passed from the player before you, or freshly dealt for a new round
+  newHand = res.round_end ? 'deal' : 'pass'
   // a finished round: show its summary popup (not after the last round; the final screen covers it)
   if (res.round_end) {
     lastTurn = null; lastNew = {}; flyFrom = []
@@ -711,23 +708,41 @@ function captureHand(cards = []) {
   copy.removeAttribute('id')
   const playing = SushiGo.asCards(cards)
   copy.querySelectorAll('[data-id]').forEach(el => { if (playing.includes(+el.dataset.id)) el.style.visibility = 'hidden' })
-  copy.classList.remove('incoming')
   return { copy, rect }
 }
 
+// centre of a player's panel on screen (null if it isn't there)
+function panelCentre(seat) {
+  const el = document.querySelector(`.opp[data-seat="${seat}"]`)
+  if (!el) return null
+  const r = el.getBoundingClientRect()
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+}
+
+// hands pass to the next seat: your old hand flies to the player you pass to,
+// and the new one flies in from the player who passed it to you (a fresh deal slides in from the right)
 function animateHands() {
+  const n = match.n, me = match.mySeat
   if (oldHand) {
     const { copy, rect } = oldHand
     oldHand = null
     Object.assign(copy.style, { position: 'fixed', left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px',
-      margin: 0, zIndex: 40, pointerEvents: 'none' })
+      margin: 0, zIndex: 40, pointerEvents: 'none', transformOrigin: 'center' })
     document.body.appendChild(copy)
-    copy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-180px)', opacity: 0 }],
-      { duration: 280, easing: 'ease-in', fill: 'forwards' }).onfinish = () => copy.remove()
+    const to = panelCentre((me + 1) % n)
+    const move = to ? `translate(${to.x - (rect.left + rect.width / 2)}px, ${to.y - (rect.top + rect.height / 2)}px) scale(.2)` : 'translateX(-180px)'
+    copy.animate([{ transform: 'none', opacity: 1 }, { transform: move, opacity: 0 }],
+      { duration: 420, easing: 'ease-in', fill: 'forwards' }).onfinish = () => copy.remove()
   }
   if (newHand) {
-    newHand = false
-    $('hand')?.classList.add('incoming')
+    const from = newHand === 'pass' ? panelCentre((me - 1 + n) % n) : null
+    newHand = null
+    document.querySelectorAll('#hand .card').forEach((card, i) => {
+      const r = card.getBoundingClientRect()
+      const start = from ? `translate(${from.x - (r.left + r.width / 2)}px, ${from.y - (r.top + r.height / 2)}px) scale(.25)` : 'translateX(180px)'
+      card.animate([{ transform: start, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 460, delay: (from ? 300 : 120) + i * 35, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' })
+    })
   }
 }
 
