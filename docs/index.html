@@ -381,10 +381,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=34"></script>
-<script src="engine.js?v=34"></script>
-<script src="firebase-config.js?v=34"></script>
-<script src="online.js?v=34"></script>
+<script src="data.js?v=35"></script>
+<script src="engine.js?v=35"></script>
+<script src="firebase-config.js?v=35"></script>
+<script src="online.js?v=35"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -655,8 +655,10 @@ function hideRoundSummary() {
   setTimeout(() => box.remove(), 300)
 }
 
+// any button press (a card, New game, Menu, Card guide…) closes the popup too
+document.addEventListener('click', e => { if (e.target.closest('button')) hideRoundSummary() }, true)
+
 function clickCard(id) {
-  hideRoundSummary()
   const g = match.game, me = match.mySeat
   if (!g.canUseChopsticks(me)) return submit([id])
   if (sel === null) { sel = id; return renderGame() }               // ask: second card?
