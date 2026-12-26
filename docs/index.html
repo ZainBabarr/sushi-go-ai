@@ -121,10 +121,25 @@
   /* opponents: bigger, easier to read at a glance */
   .opp .who .sub { gap: 8px; margin-top: 4px; }
   .opp .badge { font-size: 16px; padding: 2px 12px; line-height: 24px; border-width: 2.5px; gap: 5px; }
-  .opp .tagpill { font-size: 14px; padding: 4px 12px; line-height: 18px; }
+  .opp .tagpill { font-size: 14px; padding: 4px 12px; line-height: 18px; white-space: nowrap; }
+  .opp .badge { white-space: nowrap; }
+  .opp .who > div:nth-child(2) { flex: 1 1 0; min-width: 0; }   /* name + badges take the space left, badges wrap inside it */
+  .points { flex: none; }
+  /* narrow panels (many players on a smaller screen): compact version */
+  .opp { container-type: inline-size; }
+  @container (max-width: 290px) {
+    .opp .who { gap: 8px; }
+    .opp .who .avatar { display: none; }
+    .opp .badge { font-size: 13px; padding: 0 8px; line-height: 20px; }
+    .opp .tagpill { font-size: 12px; padding: 2px 9px; }
+    .points .round { font-size: 20px; }
+    .points .tot b { font-size: 14px; }
+  }
   .points { margin-left: auto; text-align: right; white-space: nowrap; line-height: 1.05; }
   .points .round { font-family: var(--head); font-weight: 700; font-size: 24px; }
-  .points .round small, .points .total { font-size: 12px; color: var(--muted); font-weight: 700; font-family: var(--body); }
+  .points .round small { font-size: 12px; color: var(--muted); font-weight: 700; font-family: var(--body); }
+  .points .tot { margin-top: 4px; padding-top: 4px; border-top: 2px solid var(--line); font-size: 12px; color: var(--muted); font-weight: 700; }
+  .points .tot b { font-family: var(--head); font-size: 16px; color: var(--ink); }
   .tagpill { font-family: var(--head); font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--ink); color: #fff; }
   .tagpill.gold { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
   .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 60px; align-items: flex-start; }
@@ -172,9 +187,9 @@
 
   /* round summary popup */
   .toast { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 60; padding: 18px 24px 20px;
-           text-align: center; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
+           text-align: center; width: max-content; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
   .toast.out { opacity: 0; }
-  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -44%); } }
   .toast h2 { margin: 0 0 10px; font-size: 26px; }
   .toast .gains { justify-content: center; }
   .toast .acc-line { margin-top: 12px; font-size: 15px; color: var(--muted); }
@@ -365,10 +380,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=27"></script>
-<script src="engine.js?v=27"></script>
-<script src="firebase-config.js?v=27"></script>
-<script src="online.js?v=27"></script>
+<script src="data.js?v=31"></script>
+<script src="engine.js?v=31"></script>
+<script src="firebase-config.js?v=31"></script>
+<script src="online.js?v=31"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -508,7 +523,8 @@ function whoHTML(p, extra = '', subExtra = '') {
     <div class="sub"><span class="badge pud" title="Puddings (scored at the end)">🍮 ${p.puddings}</span>
       <span class="badge chop${p.played[idOf('CHOPSTICKS')] ? '' : ' none'}" title="Chopsticks on the table">🥢 ${p.played[idOf('CHOPSTICKS')] || 0}</span>
       ${subExtra}</div></div>${extra}
-    <div class="points"><div class="round">${p.live ?? p.round_points} <small>this round</small></div></div></div>`
+    <div class="points"><div class="round">${p.live ?? p.round_points} <small>this round</small></div>
+      <div class="tot">Total <b>${p.score}</b></div></div></div>`
 }
 
 function oppHTML(p, getsMyHand) {
@@ -868,9 +884,12 @@ function showRoundSummary(res) {
   box.innerHTML = `<h2>Round ${res.round} done</h2><div class="gains">${gains}</div>
     <div class="acc-line">Your accuracy <b style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</b></div>`
   box.onclick = () => box.remove()
-  // centre it over your table (falls back to the middle of the screen)
+  // centre it over the part of your table that's on screen (falls back to the middle of the screen)
   const table = document.querySelector('.mine')?.getBoundingClientRect()
-  if (table) Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: table.top + table.height / 2 + 'px' })
+  if (table) {
+    const top = Math.max(table.top, 0), bottom = Math.min(table.bottom, innerHeight)
+    Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: (top + bottom) / 2 + 'px' })
+  }
   document.body.appendChild(box)
   setTimeout(() => box.classList.add('out'), 3600)
   setTimeout(() => box.remove(), 4200)
