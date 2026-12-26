@@ -18,7 +18,7 @@
       ".read": true,
       "$id": {
         ".write": "auth != null && !data.exists()",
-        ".validate": "newData.hasChildren(['n', 'humans', 'winner', 'at'])"
+        ".validate": "newData.hasChildren(['n', 'humans', 'winner', 'at']) && newData.child('n').isNumber() && newData.child('n').val() >= 2 && newData.child('n').val() <= 5 && newData.child('humans').isNumber() && newData.child('humans').val() >= 1 && newData.child('humans').val() <= 5 && newData.child('winner').isString() && newData.child('winner').val().matches(/^(human|ai|draw)$/) && newData.child('at').isNumber()"
       }
     }
   }

@@ -90,7 +90,6 @@
   input.field { font: inherit; font-size: 16px; padding: 9px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; min-width: 0; }
   .line { display: flex; gap: 8px; align-items: center; }
   .error { color: var(--red-dark); font-size: 14px; min-height: 18px; }
-  .stats { font-size: 14px; color: var(--ink); background: #fff; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 12px; }
   .foot { color: #fff; opacity: .85; font-size: 13px; margin-top: auto; padding-top: 22px; text-align: center; }
   .foot a { color: #fff; }
 
@@ -343,11 +342,24 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=22"></script>
-<script src="engine.js?v=22"></script>
-<script src="firebase-config.js?v=22"></script>
-<script src="online.js?v=22"></script>
+<script src="data.js?v=23"></script>
+<script src="engine.js?v=23"></script>
+<script src="firebase-config.js?v=23"></script>
+<script src="online.js?v=23"></script>
 <script>
+// The page: title screen, solo games, online rooms, round reviews.
+//   engine.js  the game rules + the AI (same as the Python version)
+//   online.js  rooms in Firebase (or browser storage with ?local=1)
+//   data.js    the trained networks, exported by sushigo/export_web.py
+//
+// Sections below, in order:
+//   card looks · helpers · app state · small pieces · title screen · solo game
+//   · card animation · the table · round review · final screen · full review
+//   · online rooms · online helpers · syncing · start-up
+//
+// Every render function builds HTML as a string. Anything a player typed (names)
+// goes through esc() first, so it can't inject HTML into anyone's page.
+
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
 //              icon   name          colour     rule on the card
@@ -382,6 +394,7 @@ const BELT = ['🍣', '🍤', '🥟', '🍥', '🍮', '🦑', '🍳', '🐟', '�
 const BELT_COLORS = ['#ffe58f', '#ffc6df', '#c8dbff', '#ffcdbd', '#f6d7b5', '#ffe58f', '#ffe58f', '#c6eeb0', '#b6f0d8', '#e2d3ff']
 const HAND = SushiGo.handSize, KEEP = SushiGo.KEEP
 
+// ---------------------------------------------------------------- helpers
 const $ = id => document.getElementById(id)
 const look = id => LOOK[SushiGo.cards[id]]
 const idOf = name => Number(Object.keys(SushiGo.cards).find(k => SushiGo.cards[k] === name))
@@ -390,25 +403,50 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const vals = o => o ? Object.entries(o).filter(([, v]) => v !== null && v !== undefined) : []   // Firebase may send arrays
 const total = a => a.reduce((x, y) => x + y, 0)
 const accColor = pct => `hsl(${Math.round(Math.max(0, Math.min(100, pct)) * 1.2)}, 72%, 40%)`   // 0% red → 100% green
+const cleanName = name => String(name ?? '').trim().slice(0, 16) || 'Player'                    // names from the database
+
+// is this pick (from the database) something that seat could really play right now?
+// Anything else is ignored, so a broken or tampered browser can't crash everyone's game.
+function validPick(seat, value) {
+  let cards
+  try { cards = SushiGo.asCards(value) } catch (e) { return false }
+  if (cards.length < 1 || cards.length > 2 || !cards.every(c => Number.isInteger(c) && c >= 0 && c < KEEP)) return false
+  if (cards.length === 2 && !match.game.canUseChopsticks(seat)) return false
+  const hand = match.game.hands[seat].slice()
+  return cards.every(c => hand[c]-- > 0)
+}
 
 // ---------------------------------------------------------------- app state
+const TURN_SECONDS = 25            // online: time to pick once someone has picked
+const HOST_GRACE = 2               // the host waits a little longer, so a last-second pick still counts
+
 let mode = 'menu'                  // menu | local | lobby | online | review | online-review
-let players = SushiGo.players.includes(4) ? 4 : SushiGo.players[0]
-let match = null, lastTurn = null, busy = false, recorded = false
+let players = SushiGo.players.includes(4) ? 4 : SushiGo.players[0]   // chosen table size on the title screen
+let myName = localStorage.getItem('sg_name') || ''
+
+// the game in progress
+let match = null                   // SushiGo.Match: the game, your seat, the review data
+let busy = false                   // a solo turn is being worked out
 let sel = null                     // first card picked while deciding on chopsticks
 let roundView = null               // round number whose review is showing (null = playing)
-let lastNew = {}                   // seat -> table slots that got a card last turn (for animations)
-let flyFrom = []                   // where your played cards were in your hand (to slide them onto the table)
-let net = null                     // online transport (null = offline)
-let roomCode = null, room = null, unsubscribe = null, myPick = null, waitStart = {}
-let turnStart = {}                 // turn -> when the first pick of that turn arrived (starts the 25s timer)
+let recorded = false               // this game's human-vs-AI result has been saved
+
+// what just happened (for the table and the animations)
+let lastTurn = null                // { picks, thinking } of the last turn
+let lastNew = {}                   // seat -> table slots that got a card last turn
+let popShown = false               // opponents' new cards only pop in once
+let flyFrom = []                   // where your played cards sat in your hand (they slide from there)
+
+// online
+let net = null                     // transport from online.js (null = online play is off)
+let roomCode = null, room = null   // the room and its latest data
+let unsubscribe = null             // stops listening to the room
+let matchSeed = null               // the room's seed for the game we're playing (a new seed = a rematch)
+let myPick = null                  // your pick this turn, once made
+let turnStart = {}                 // turn -> when its first pick arrived (starts the timer)
 let autoSent = {}                  // turns the host already auto-picked for (so it only writes once)
 let offlineSince = {}              // uid -> when we noticed they disconnected
-let popShown = false               // opponents' new cards only pop in once
-let matchSeed = null               // the room's seed for the game we're playing (a new seed = a rematch)
-const TURN_SECONDS = 25            // time to pick once someone has picked
-const HOST_GRACE = 2               // the host waits a little longer, so a last-second pick still counts
-let myName = localStorage.getItem('sg_name') || ''
+let waitStart = {}                 // round -> when you pressed Ready (the host's "continue without them" waits 30s)
 
 // ---------------------------------------------------------------- small pieces
 function cardHTML(id, size, { count = 1, cls = '' } = {}) {
@@ -419,8 +457,8 @@ function cardHTML(id, size, { count = 1, cls = '' } = {}) {
     ${onWasabi ? '<span class="wasabi">🌿</span>' : ''}${count > 1 ? `<span class="cnt">×${count}</span>` : ''}</div>`
 }
 
-function playedRow(counts, size, { id = '', pop = [], just = [] } = {}) {
-  const html = counts.map((n, slot) => n ? cardHTML(slot, size, { count: n, cls: (pop.includes(slot) ? 'pop ' : '') + (just.includes(slot) ? 'just' : '') }) : '').join('')
+function playedRow(counts, size, { id = '', pop = [] } = {}) {
+  const html = counts.map((n, slot) => n ? cardHTML(slot, size, { count: n, cls: pop.includes(slot) ? 'pop' : '' }) : '').join('')
   return `<div class="row"${id ? ` id="${id}"` : ''}>${html || '<span class="empty">Nothing played yet</span>'}</div>`
 }
 
@@ -432,7 +470,8 @@ function pickLine(seat) {
   const took = `took <b>${nameOf(cards[0])}</b>` + (cards.length === 2 ? ` + <b>${nameOf(cards[1])}</b> with 🥢` : '')
   if (info && info.auto) return `<div class="pick">${took} · <i>time ran out, the AI picked</i></div>`
   if (!info || !info.options) return `<div class="pick">${took}</div>`               // a human
-  const opts = vals(info.options).map(([, o]) => o)
+  // what the AI considered (from the database, so keep only well-formed entries)
+  const opts = vals(info.options).map(([, o]) => o).filter(o => o && look(o.card) && Number.isFinite(o.p))
   const p = (opts.find(o => o.card === cards[0]) || { p: 0 }).p
   const alts = opts.filter(o => o.card !== cards[0] && o.p >= 0.01).sort((a, b) => b.p - a.p).slice(0, 2)
     .map(o => `${look(o.card)[1]} ${Math.round(o.p * 100)}%`).join(', ')
@@ -441,11 +480,11 @@ function pickLine(seat) {
 
 function whoHTML(p, extra = '', subExtra = '') {
   const avatar = p.is_you ? `<span class="avatar me">${esc((myName || 'Y')[0].toUpperCase())}</span>`
-    : p.is_ai ? '<span class="avatar ai">🤖</span>' : `<span class="avatar">${esc(p.name[0].toUpperCase())}</span>`
+    : p.is_ai ? '<span class="avatar ai">🤖</span>' : `<span class="avatar">${esc(cleanName(p.name)[0].toUpperCase())}</span>`
   return `<div class="who">${avatar}<div style="min-width:0"><div class="name">${esc(p.is_you ? 'You' : p.name)}</div>
     <div class="sub"><span class="badge pud" title="Puddings (scored at the end)">🍮 ${p.puddings}</span>
       <span class="badge chop${p.played[idOf('CHOPSTICKS')] ? '' : ' none'}" title="Chopsticks on the table">🥢 ${p.played[idOf('CHOPSTICKS')] || 0}</span>
-${subExtra}</div></div>${extra}
+      ${subExtra}</div></div>${extra}
     <div class="points"><div class="round">${p.live ?? p.round_points} <small>this round</small></div></div></div>`
 }
 
@@ -590,6 +629,7 @@ function recordResult({ humans }) {
   SushiOnline.Results.record(net, { n: st.n_players, humans, winner }).catch(() => {})
 }
 
+// ---------------------------------------------------------------- card animation
 // slide your played card(s) from the hand onto your table.
 // While a card is in the air, its spot on the table shows the table as it was before
 // (hidden if it's a new card, the old ×count if it joins a stack), and updates when the card lands.
@@ -645,7 +685,11 @@ function sideHTML(st) {
   const done = st.over ? 1 : (HAND[n] - total(st.hand)) / HAND[n]
   const rows = st.players.slice().sort((a, b) => b.score - a.score)
   const now = st.over || roundView ? 0 : st.round
-  const cell = (r, p) => r < rr.length ? (() => { const x = rr[r].players[p.seat]; return x.own + x.maki })() : r + 1 === now ? p.live : ''
+  // R1-R3 columns: a finished round's points (cards + maki), the live count for this round, or blank
+  const cell = (r, p) => {
+    if (r < rr.length) return rr[r].players[p.seat].own + rr[r].players[p.seat].maki
+    return r + 1 === now ? p.live : ''
+  }
   return `<aside class="side">
     <section class="panel"><div class="label">Round</div><div class="rounds">${rounds}</div><div class="progress"><div style="width:${roundView ? 0 : done * 100}%"></div></div></section>
     <section class="panel"><div class="label">Scores</div>
@@ -733,7 +777,7 @@ function renderGame(arrived = false) {
   }
 }
 
-// ---------------------------------------------------------------- end of a round: review + ready
+// ---------------------------------------------------------------- round review (+ ready for the next round)
 function roundReviewHTML(st) {
   const r = roundView, res = st.round_results[r - 1], last = r === 3
   const s = match.summary(r)
@@ -810,6 +854,7 @@ function forceReady(r) {
   Object.keys(match.humans).map(Number).filter(s => !ready[s]).forEach(s => SushiOnline.Rooms.ready(net, roomCode, r, s))
 }
 
+// ---------------------------------------------------------------- final screen
 function finalHTML(st) {
   const ranking = st.players.slice().sort((a, b) => b.score - a.score || b.puddings - a.puddings)
   const medals = ['🥇', '🥈', '🥉', '4th', '5th']
@@ -831,7 +876,7 @@ function finalHTML(st) {
   </section>`
 }
 
-// ---------------------------------------------------------------- review
+// ---------------------------------------------------------------- full review (end of game, with the chart)
 function renderReview() {
   mode = mode === 'online' ? 'online-review' : 'review'
   const s = match.summary(), n = match.n
@@ -1026,7 +1071,7 @@ function enforceTimeout() {
   const t = match.turn, start = turnStart[t]
   if (!isHost() || match.game.done || roundView || !start || autoSent[t]) return
   if (Date.now() - start < (TURN_SECONDS + HOST_GRACE) * 1000) return
-  const picks = Object.fromEntries(vals(room.picks?.[t]))
+  const picks = Object.fromEntries(vals(room.picks?.[t]).filter(([s, c]) => validPick(Number(s), c)))
   const late = Object.keys(match.humans).map(Number).filter(s => picks[s] === undefined)
   if (!late.length) return
   autoSent[t] = true
@@ -1043,6 +1088,9 @@ function playOnline(cards) {
   renderGame()
 }
 
+// ---------------------------------------------------------------- syncing
+// Runs every time the room changes in the database: applies finished turns, handles people
+// leaving/rejoining/rematching, and (on the host's browser) fills in AI picks.
 function sync(data) {
   room = data
   if (!room) { alert('This room no longer exists.'); return backToMenu() }
@@ -1057,7 +1105,7 @@ function sync(data) {
     const mySeat = Object.keys(seats).map(Number).find(s => seats[s].uid === net.uid)
     if (mySeat === undefined) { alert('This game started without you.'); return backToMenu() }
     const humans = {}
-    Object.entries(seats).forEach(([s, v]) => { if (!v.ai && Number(s) !== mySeat) humans[s] = v.name })
+    Object.entries(seats).forEach(([s, v]) => { if (!v.ai && Number(s) !== mySeat) humans[s] = cleanName(v.name) })
     match = new SushiGo.Match({ n: room.n, seed: room.seed, mySeat, humans })
     matchSeed = room.seed
     mode = mode === 'online-review' ? mode : 'online'
@@ -1069,7 +1117,7 @@ function sync(data) {
       return
     }
     if (v.ai && !match.isAI(s)) match.makeAI(s)                      // an AI took over
-    if (!v.ai && match.isAI(s) && v.uid) match.humans[s] = v.name    // they came back
+    if (!v.ai && match.isAI(s) && v.uid) match.humans[s] = cleanName(v.name)    // they came back
   })
   // notice who disconnected (and when), for the "left the game" message
   Object.values(seats).forEach(v => {
@@ -1081,7 +1129,8 @@ function sync(data) {
   // apply every turn that has a pick from every seat
   let arrived = false
   for (;;) {
-    const t = match.turn, picks = Object.fromEntries(vals(room.picks?.[t]).map(([s, c]) => [Number(s), c]))
+    const t = match.turn
+    const picks = Object.fromEntries(vals(room.picks?.[t]).map(([s, c]) => [Number(s), c]).filter(([s, c]) => validPick(s, c)))
     if (match.game.done || Object.keys(picks).length < room.n) break
     const thinking = Object.fromEntries(vals(room.thinking?.[t]).map(([s, v]) => [Number(s), v]))
     if (myPick !== null && !roundView) flyFrom = captureFly(myPick)
@@ -1098,7 +1147,7 @@ function sync(data) {
   }
 
   // the 25-second timer starts when the first pick of this turn arrives
-  const now = Object.fromEntries(vals(room.picks?.[match.turn]))
+  const now = Object.fromEntries(vals(room.picks?.[match.turn]).filter(([s, c]) => validPick(Number(s), c)))
   if (Object.keys(now).length && !turnStart[match.turn]) turnStart[match.turn] = Date.now()
   // if the AI already picked for you (time ran out, or it played while you were away), show that
   if (myPick === null && now[match.mySeat] !== undefined && !match.game.done) myPick = now[match.mySeat]
@@ -1137,7 +1186,7 @@ setInterval(() => {
 // the host's "continue without them" button on the round review appears after 30s
 setInterval(() => { if (mode === 'online' && match && roundView) renderGame() }, 5000)
 
-// ---------------------------------------------------------------- start
+// ---------------------------------------------------------------- start-up
 ;(async () => {
   try { net = await SushiOnline.connect() } catch (e) { console.warn('Online play unavailable:', e); net = null }
   renderMenu()

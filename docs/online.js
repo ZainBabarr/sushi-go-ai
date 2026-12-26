@@ -3,7 +3,8 @@
 // How a room works (lockstep):
 //   - Everyone gets the same random seed, so every browser deals the identical deck.
 //   - Each turn, every human writes their pick to rooms/<code>/picks/<turn>/<seat>.
-//   - The host's browser fills in the AI seats' picks for that turn.
+//   - The host's browser fills in the AI seats' picks for that turn (and picks for anyone
+//     whose 25 seconds ran out). If the host leaves, the next connected player takes over.
 //   - When a turn has a pick for every seat, every browser applies it locally.
 //   - rooms/<code>/online/<uid> is true while that person's browser is connected
 //     (Firebase removes it by itself when they close the tab or lose connection).
@@ -212,14 +213,6 @@
     record(t, { n, humans, winner }) {
       // anonymous: only the table size and who won
       return t.push('results', { n, humans, winner, at: Date.now() })
-    },
-    async stats(t) {
-      const all = Object.values((await t.get('results')) || {})
-      return {
-        games: all.length,
-        humanWins: all.filter(r => r.winner === 'human').length,
-        aiWins: all.filter(r => r.winner === 'ai').length,
-      }
     },
   }
 

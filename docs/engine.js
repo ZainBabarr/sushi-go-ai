@@ -8,6 +8,7 @@
   const KEEP = N_TYPES                                                        // "keep my chopsticks" action
   const ON_WASABI = { [C.EGG]: D.wasabi_slots.EGG, [C.SALMON]: D.wasabi_slots.SALMON, [C.SQUID]: D.wasabi_slots.SQUID }
 
+  // a pick as a list of cards. From the database it can be a number, an array, or {0: .., 1: ..}
   const asCards = a => Array.isArray(a) ? a.map(Number) : (a && typeof a === 'object' ? Object.values(a).map(Number) : [Number(a)])
   const zeros = n => new Array(n).fill(0)
   const sum = a => a.reduce((x, y) => x + y, 0)
