@@ -380,10 +380,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=31"></script>
-<script src="engine.js?v=31"></script>
-<script src="firebase-config.js?v=31"></script>
-<script src="online.js?v=31"></script>
+<script src="data.js?v=32"></script>
+<script src="engine.js?v=32"></script>
+<script src="firebase-config.js?v=32"></script>
+<script src="online.js?v=32"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -884,13 +884,16 @@ function showRoundSummary(res) {
   box.innerHTML = `<h2>Round ${res.round} done</h2><div class="gains">${gains}</div>
     <div class="acc-line">Your accuracy <b style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</b></div>`
   box.onclick = () => box.remove()
-  // centre it over the part of your table that's on screen (falls back to the middle of the screen)
-  const table = document.querySelector('.mine')?.getBoundingClientRect()
-  if (table) {
-    const top = Math.max(table.top, 0), bottom = Math.min(table.bottom, innerHeight)
-    Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: (top + bottom) / 2 + 'px' })
-  }
+  // centre it in the open play area: between the top of your table and your hand (what's on screen of it)
   document.body.appendChild(box)
+  const table = document.querySelector('.mine')?.getBoundingClientRect()
+  const hand = $('hand')?.getBoundingClientRect()
+  if (table) {
+    const top = Math.max(table.top, 0)
+    let bottom = Math.min(table.bottom, innerHeight)
+    if (hand && hand.top > top + box.offsetHeight) bottom = Math.min(bottom, hand.top)   // stop above the hand if it fits
+    Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: Math.max((top + bottom) / 2, top + box.offsetHeight / 2 + 8) + 'px' })
+  }
   setTimeout(() => box.classList.add('out'), 3600)
   setTimeout(() => box.remove(), 4200)
 }
