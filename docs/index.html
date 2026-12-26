@@ -272,10 +272,11 @@
   <div id="app" style="height:100%"></div>
   <aside class="guide" id="guide"></aside>
 
-<script src="data.js"></script>
-<script src="engine.js"></script>
-<script src="firebase-config.js"></script>
-<script src="online.js"></script>
+<!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
+<script src="data.js?v=3"></script>
+<script src="engine.js?v=3"></script>
+<script src="firebase-config.js?v=3"></script>
+<script src="online.js?v=3"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -365,7 +366,7 @@ function whoHTML(p, extra = '', subExtra = '') {
   return `<div class="who">${avatar}<div style="min-width:0"><div class="name">${esc(p.is_you ? 'You' : p.name)}</div>
     <div class="sub"><span class="badge pud" title="Puddings (scored at the end)">🍮 ${p.puddings}</span>
       <span class="badge" title="Cards in hand">🂠 ${p.hand_size}</span>${subExtra}</div></div>${extra}
-    <div class="points"><div class="round">${p.live} <small>this round</small></div><div class="total">${p.score} total</div></div></div>`
+    <div class="points"><div class="round">${p.live ?? p.round_points} <small>this round</small></div><div class="total">${p.score} total</div></div></div>`
 }
 
 function oppHTML(p, getsMyHand) {
