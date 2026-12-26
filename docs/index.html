@@ -117,6 +117,12 @@
   .badge { display: inline-flex; align-items: center; gap: 3px; font-family: var(--head); font-weight: 600; font-size: 12px; padding: 0 8px;
            border-radius: 99px; background: #fff; border: 2px solid var(--line); color: var(--ink); line-height: 18px; }
   .badge.pud { background: #f6d7b5; border-color: #e3bd94; }
+  .badge.chop { background: #e2d3ff; border-color: #b9a2ea; }
+  .badge.none { opacity: .45; }
+  /* opponents: bigger, easier to read at a glance */
+  .opp .who .sub { gap: 8px; margin-top: 4px; }
+  .opp .badge { font-size: 16px; padding: 2px 12px; line-height: 24px; border-width: 2.5px; gap: 5px; }
+  .opp .tagpill { font-size: 14px; padding: 4px 12px; line-height: 18px; }
   .points { margin-left: auto; text-align: right; white-space: nowrap; line-height: 1.05; }
   .points .round { font-family: var(--head); font-weight: 700; font-size: 24px; }
   .points .round small, .points .total { font-size: 12px; color: var(--muted); font-weight: 700; font-family: var(--body); }
@@ -337,10 +343,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=19"></script>
-<script src="engine.js?v=19"></script>
-<script src="firebase-config.js?v=19"></script>
-<script src="online.js?v=19"></script>
+<script src="data.js?v=20"></script>
+<script src="engine.js?v=20"></script>
+<script src="firebase-config.js?v=20"></script>
+<script src="online.js?v=20"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -437,6 +443,7 @@ function whoHTML(p, extra = '', subExtra = '') {
     : p.is_ai ? '<span class="avatar ai">🤖</span>' : `<span class="avatar">${esc(p.name[0].toUpperCase())}</span>`
   return `<div class="who">${avatar}<div style="min-width:0"><div class="name">${esc(p.is_you ? 'You' : p.name)}</div>
     <div class="sub"><span class="badge pud" title="Puddings (scored at the end)">🍮 ${p.puddings}</span>
+      <span class="badge chop${p.played[idOf('CHOPSTICKS')] ? '' : ' none'}" title="Chopsticks on the table">🥢 ${p.played[idOf('CHOPSTICKS')] || 0}</span>
 ${subExtra}</div></div>${extra}
     <div class="points"><div class="round">${p.live ?? p.round_points} <small>this round</small></div></div></div>`
 }
