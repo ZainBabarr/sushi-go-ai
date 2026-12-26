@@ -296,10 +296,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=4"></script>
-<script src="engine.js?v=4"></script>
-<script src="firebase-config.js?v=4"></script>
-<script src="online.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="engine.js?v=5"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="online.js?v=5"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -342,6 +342,7 @@ const nameOf = id => id === KEEP ? 'keep chopsticks' : `${look(id)[0]} ${look(id
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const vals = o => o ? Object.entries(o).filter(([, v]) => v !== null && v !== undefined) : []   // Firebase may send arrays
 const total = a => a.reduce((x, y) => x + y, 0)
+const accColor = pct => `hsl(${Math.round(Math.max(0, Math.min(100, pct)) * 1.2)}, 72%, 40%)`   // 0% red → 100% green
 
 // ---------------------------------------------------------------- app state
 let mode = 'menu'                  // menu | local | lobby | online | review | online-review
@@ -642,7 +643,7 @@ function roundReviewHTML(st) {
   const tags = labels.filter(l => s.counts[l]).map(l => `<span class="tag ${l}">${s.counts[l]} ${l}</span>`).join('')
   const gains = res.players.slice().sort((a, b) => b.total - a.total).map(x => {
     const p = st.players[x.seat]
-    const parts = [`dishes ${x.own}`, `maki ${x.maki}`].concat(x.pudding ? [`pudding ${x.pudding > 0 ? '+' : ''}${x.pudding}`] : [])
+    const parts = [`cards ${x.own}`, `maki ${x.maki}`].concat(x.pudding ? [`pudding ${x.pudding > 0 ? '+' : ''}${x.pudding}`] : [])
     return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>+${x.total}</b><small>${parts.join(' · ')}</small></div>`
   }).join('')
 
@@ -686,7 +687,7 @@ function roundReviewHTML(st) {
   return `<section class="panel stage">
     <div class="stage-top"><h2>Round ${r} done</h2><div class="gains">${gains}</div></div>
     <div class="stage-body">
-      <div class="accbox"><div class="label">Your accuracy</div><div class="big">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div>
+      <div class="accbox"><div class="label">Your accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div>
         <div class="legend" style="margin-top:10px;justify-content:center"><span><i style="background:var(--teal)"></i>you</span><span><i style="background:var(--yellow)"></i>AI's pick</span></div></div>
       <div class="picks">${rows || '<p style="padding:12px">No picks this round.</p>'}</div>
     </div>
@@ -717,7 +718,7 @@ function finalHTML(st) {
   return `<section class="panel stage">
     <div class="stage-top"><h2>${title}</h2></div>
     <div class="stage-body">
-      <div class="accbox"><div class="label">Game accuracy</div><div class="big">${s.accuracy.toFixed(0)}%</div></div>
+      <div class="accbox"><div class="label">Game accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div></div>
       <div><div class="podium">${ranking.map((p, i) => `<div class="${p.is_you ? 'me' : ''}"><span>${medals[i]}</span><span>${esc(p.is_you ? 'You' : p.name)}</span>
         <span style="margin-left:auto;font-size:13px;color:var(--muted)">🍮 ${p.puddings}</span><span>${p.score}</span></div>`).join('')}</div></div>
     </div>
@@ -785,7 +786,7 @@ function renderReview() {
   const back = mode === 'online-review' ? 'backToMenu()' : 'startLocal()'
   $('app').innerHTML = header('<button class="btn white small" onclick="backToMenu()">Menu</button>') + `<div class="review">
     <aside class="side">
-      <section class="panel acc"><div class="label">Your accuracy</div><div class="big">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div></section>
+      <section class="panel acc"><div class="label">Your accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div></section>
       <section class="panel tips">Accuracy is how close your picks were to the trained AI's favourite move (100% = always its top choice).
         The line shows how far ahead the AI expected you to finish after each pick.</section>
       <button class="btn" onclick="leaveReview()">Back to the result</button>
