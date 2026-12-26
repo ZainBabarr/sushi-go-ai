@@ -297,10 +297,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=6"></script>
-<script src="engine.js?v=6"></script>
-<script src="firebase-config.js?v=6"></script>
-<script src="online.js?v=6"></script>
+<script src="data.js?v=8"></script>
+<script src="engine.js?v=8"></script>
+<script src="firebase-config.js?v=8"></script>
+<script src="online.js?v=8"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -722,7 +722,7 @@ function finalHTML(st) {
       <div><div class="podium">${ranking.map((p, i) => `<div class="${p.is_you ? 'me' : ''}"><span>${medals[i]}</span><span>${esc(p.is_you ? 'You' : p.name)}</span>
         <span style="margin-left:auto;font-size:13px;color:var(--muted)">🍮 ${p.puddings}</span><span>${p.score}</span></div>`).join('')}</div></div>
     </div>
-    <div class="stage-foot"><button class="btn teal" onclick="renderReview()">Full game review</button>
+    <div class="stage-foot"><button class="btn teal big" onclick="renderReview()">Full game review</button>
       <button class="btn big" onclick="${mode === 'online' ? 'backToMenu()' : 'startLocal()'}">${mode === 'online' ? 'Back to menu' : 'Play again'}</button></div>
   </section>`
 }
@@ -789,8 +789,8 @@ function renderReview() {
       <section class="panel acc"><div class="label">Your accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div></section>
       <section class="panel tips">Accuracy is how close your picks were to the trained AI's favourite move (100% = always its top choice).
         The line shows how far ahead the AI expected you to finish after each pick.</section>
-      <button class="btn" onclick="leaveReview()">Back to the result</button>
-      <button class="btn teal" onclick="${back}">${mode === 'online-review' ? 'Back to menu' : 'Play again'}</button>
+      <button class="btn teal" onclick="leaveReview()">Back to the result</button>
+      <button class="btn" onclick="${back}">${mode === 'online-review' ? 'Back to menu' : 'Play again'}</button>
     </aside>
     <div class="review-main">
       <section class="panel chart"><div class="label">How the game went</div><div id="chartbox"></div></section>
