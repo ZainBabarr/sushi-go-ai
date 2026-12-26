@@ -180,9 +180,6 @@
       return t.update(`rooms/${code}`, values)
     },
 
-    // "ready for the next round" after the round review (AIs never need to be ready)
-    ready: (t, code, round, seat) => t.set(`rooms/${code}/ready/${round}/${seat}`, true),
-
     // mark this browser as connected to the room (so others can see if you leave)
     presence: (t, code) => t.presence(`rooms/${code}/online/${t.uid}`),
 
@@ -195,7 +192,7 @@
     // same room, same people, new deal. Old picks are cleared first, then the new seed starts the game,
     // so no browser can apply an old pick to the new game. People who left become AIs.
     async rematch(t, code, room) {
-      for (const key of ['picks', 'thinking', 'ready']) await t.set(`rooms/${code}/${key}`, null)
+      for (const key of ['picks', 'thinking']) await t.set(`rooms/${code}/${key}`, null)
       const online = room.online || {}
       const seats = {}
       Object.entries(room.seats || {}).forEach(([s, v]) => {

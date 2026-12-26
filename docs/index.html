@@ -151,6 +151,8 @@
   .mine .row .empty { font-size: 15px; }
   .roundpts { text-align: center; align-self: start; background: #fff; border: 2px solid var(--ink); border-radius: 18px; padding: 10px 6px 12px; }
   .roundpts .num { font-family: var(--head); font-weight: 700; font-size: 64px; line-height: 1; color: var(--red); }
+  .roundpts .tot { margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--line); font-size: 14px; color: var(--muted); }
+  .roundpts .tot b { font-family: var(--head); font-size: 20px; color: var(--ink); }
   .status { display: flex; flex-wrap: wrap; gap: 6px; }
   .status .chip { font-size: 13px; padding: 2px 10px; }
   .chip { background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 10px; font-size: 14px; font-family: var(--head); font-weight: 600; white-space: nowrap; }
@@ -161,8 +163,9 @@
   .prompt .chop-hint { background: #efe4ff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 14px; }
   .prompt .muted { color: var(--muted); }
   .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 30px; }
-  .hand.arrive .card { animation: arrive .45s ease backwards; }
-  @keyframes arrive { from { transform: translateX(-90px); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* new hand slides in from the right (your old one slides out to the left) */
+  .hand.incoming .card { animation: incoming .38s ease-out .26s backwards; }
+  @keyframes incoming { from { transform: translateX(180px); opacity: 0; } to { transform: none; opacity: 1; } }
   .fly { position: fixed; z-index: 50; pointer-events: none; transform-origin: top left; }
   /* your card lands with a small bump */
   .card.land { animation: land .45s ease-out; }
@@ -170,30 +173,28 @@
   .card.pop { animation: pop .45s ease backwards; }
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
-  /* round review + final screen */
-  .stage { flex: 1; min-height: 0; padding: 16px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 12px; }
-  .stage h2 { margin: 0; font-size: 28px; }
-  .stage-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  /* round summary popup */
+  .toast { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 60; padding: 18px 24px 20px;
+           text-align: center; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
+  .toast.out { opacity: 0; }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -46%) scale(.96); } }
+  .toast h2 { margin: 0 0 10px; font-size: 26px; }
+  .toast .gains { justify-content: center; }
+  .toast .acc-line { margin-top: 12px; font-size: 15px; color: var(--muted); }
+  .toast .acc-line b { font-family: var(--head); font-size: 26px; margin-left: 6px; }
   .gains { display: flex; flex-wrap: wrap; gap: 8px; }
   .gain { background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 4px 12px; font-size: 13px; line-height: 1.25; }
   .gain b { font-family: var(--head); font-size: 18px; }
   .gain.me { background: var(--yellow); }
   .gain small { color: var(--muted); display: block; }
+
+  /* final screen */
+  .stage { flex: 1; min-height: 0; padding: 16px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .stage h2 { margin: 0; font-size: 28px; }
+  .stage-top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
   .stage-body { display: grid; grid-template-columns: 190px 1fr; gap: 14px; min-height: 0; flex: 1; }
   .accbox { background: #fff; border: 2px solid var(--ink); border-radius: 16px; padding: 12px; text-align: center; align-self: start; }
   .accbox .big { font-family: var(--head); font-weight: 700; font-size: 54px; line-height: 1; color: var(--red); }
-  .picks { overflow: auto; min-height: 0; background: #fff; border: 2px solid var(--line); border-radius: 16px; }
-  .prow { display: grid; grid-template-columns: 62px 1fr 220px; gap: 12px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-  .prow.sub { background: #faf3ff; }
-  .prow .when { font-family: var(--head); font-weight: 600; color: var(--muted); font-size: 13px; }
-  .prow .mini { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
-  .prow .card.sm.you { box-shadow: 0 0 0 3px var(--teal); }
-  .prow .card.sm.ai { box-shadow: 0 0 0 3px var(--yellow); }
-  .prow .card.sm.you.ai { box-shadow: 0 0 0 3px var(--teal), 0 0 0 6px var(--yellow); }
-  .prow .verdict { font-size: 13px; line-height: 1.35; }
-  .prow .verdict .tag { display: inline-block; margin-bottom: 3px; }
-  .legend { font-size: 12px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
-  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
   .stage-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
   .stage-foot .wait { color: var(--muted); font-size: 14px; margin-right: auto; }
   .podium { display: grid; gap: 6px; width: min(420px, 100%); }
@@ -270,7 +271,11 @@
   .guide h2 { margin: 0 0 6px; font-size: 26px; }
   .guide .item { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .guide .item .cards { display: flex; gap: 4px; }
-  .guide .close { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink);
+  .guide { padding-top: 0 !important; }
+  .guide-top { position: sticky; top: 0; z-index: 1; background: var(--cream); display: flex; align-items: center; justify-content: space-between;
+               padding: 16px 0 10px; margin-bottom: 4px; border-bottom: 2px solid var(--line); }
+  .guide-top h2 { margin: 0 !important; }
+  .guide .close { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--ink);
                   background: #fff; padding: 0; display: grid; place-items: center; cursor: pointer; }
   .shade { position: fixed; inset: 0; background: rgba(43,33,64,.35); z-index: 9; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .shade.open { opacity: 1; pointer-events: auto; }
@@ -287,7 +292,6 @@
     .card.lg .ico { width: 46px; height: 46px; font-size: 26px; }
     .card.lg .n { font-size: 14px; } .card.lg .r { font-size: 11px; }
     .stage-body { grid-template-columns: 1fr; }
-    .prow { grid-template-columns: 1fr; }
     .mine { grid-template-columns: 1fr; }
     .mine .info { flex-direction: row; flex-wrap: wrap; }
     .card.md { width: 64px; height: 82px; } .card.md .ico { width: 38px; height: 38px; font-size: 21px; } .card.md .n { font-size: 11px; }
@@ -300,6 +304,7 @@
   /* phones: your table becomes a compact header row (you, puddings, chopsticks, round points) above the cards */
   @media (max-width: 600px) {
     .game { padding: 0 10px 10px; gap: 10px; }
+    .board .mine { order: -1; }                         /* your table first, everything else below */
     .mine { grid-template-columns: 1fr auto; gap: 10px; padding: 12px; }
     .mine .info { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
     .mine .info .who { margin: 0 4px 0 0; }
@@ -312,6 +317,7 @@
     .roundpts { grid-column: 2; grid-row: 1; padding: 4px 12px 6px; border-radius: 14px; }
     .roundpts .num { font-size: 30px; }
     .roundpts .label { font-size: 9px; letter-spacing: .8px; }
+    .roundpts .tot { margin-top: 4px; padding-top: 4px; font-size: 11px; } .roundpts .tot b { font-size: 15px; }
     .mine .centre { grid-column: 1 / -1; }
     .status .chip { font-size: 11px; padding: 1px 8px; }
     .mine .row { min-height: 76px; gap: 6px; margin-top: 10px; }
@@ -342,10 +348,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=23"></script>
-<script src="engine.js?v=23"></script>
-<script src="firebase-config.js?v=23"></script>
-<script src="online.js?v=23"></script>
+<script src="data.js?v=24"></script>
+<script src="engine.js?v=24"></script>
+<script src="firebase-config.js?v=24"></script>
+<script src="online.js?v=24"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -428,7 +434,6 @@ let myName = localStorage.getItem('sg_name') || ''
 let match = null                   // SushiGo.Match: the game, your seat, the review data
 let busy = false                   // a solo turn is being worked out
 let sel = null                     // first card picked while deciding on chopsticks
-let roundView = null               // round number whose review is showing (null = playing)
 let recorded = false               // this game's human-vs-AI result has been saved
 
 // what just happened (for the table and the animations)
@@ -436,6 +441,8 @@ let lastTurn = null                // { picks, thinking } of the last turn
 let lastNew = {}                   // seat -> table slots that got a card last turn
 let popShown = false               // opponents' new cards only pop in once
 let flyFrom = []                   // where your played cards sat in your hand (they slide from there)
+let oldHand = null                 // a copy of your previous hand, slid out to the left when the new one arrives
+let newHand = false                // the hand on screen is new: slide it in from the right
 
 // online
 let net = null                     // transport from online.js (null = online play is off)
@@ -446,7 +453,6 @@ let myPick = null                  // your pick this turn, once made
 let turnStart = {}                 // turn -> when its first pick arrived (starts the timer)
 let autoSent = {}                  // turns the host already auto-picked for (so it only writes once)
 let offlineSince = {}              // uid -> when we noticed they disconnected
-let waitStart = {}                 // round -> when you pressed Ready (the host's "continue without them" waits 30s)
 
 // ---------------------------------------------------------------- small pieces
 function cardHTML(id, size, { count = 1, cls = '' } = {}) {
@@ -512,7 +518,8 @@ function header(buttons) {
 
 function toggleGuide(open = !$('guide').classList.contains('open')) {
   // click the dimmed background, press Esc or × to close
-  $('guide').innerHTML = `<button class="close" onclick="toggleGuide(false)" title="Close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1L11 11M11 1L1 11" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round"/></svg></button><h2>How to play</h2>
+  $('guide').innerHTML = `<div class="guide-top"><h2>How to play</h2>
+    <button class="close" onclick="toggleGuide(false)" title="Close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 1L11 11M11 1L1 11" stroke="#2b2140" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     <p>Each turn, everyone secretly picks one card from their hand. Picks are revealed together, then every hand passes to the left.
     Play 3 rounds; the highest score wins.</p>
     ${GUIDE.map(([ids, n, t]) => `<div class="item"><div class="cards">${[].concat(ids).map(id => cardHTML(idOf(id), 'sm')).join('')}</div>
@@ -524,7 +531,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('guide')
 
 // ---------------------------------------------------------------- title screen
 function renderMenu() {
-  mode = 'menu'; match = null; lastTurn = null; roundView = null; lastNew = {}; sel = null
+  mode = 'menu'; match = null; lastTurn = null; lastNew = {}; sel = null
   const joinCode = new URLSearchParams(location.search).get('room') || ''
   const belt = BELT.concat(BELT, BELT, BELT, BELT, BELT)   // two identical halves, wide enough for big screens
    .map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
@@ -579,7 +586,7 @@ function backToMenu() {
 // ---------------------------------------------------------------- solo game
 function startLocal() {
   match = new SushiGo.Match({ n: players }); mode = 'local'
-  lastTurn = null; lastNew = {}; roundView = null; recorded = false; sel = null; flyFrom = []
+  lastTurn = null; lastNew = {}; recorded = false; sel = null; flyFrom = []
   renderGame(true)
 }
 
@@ -594,9 +601,10 @@ function captureFly(cards) {
 function submit(cards) {
   sel = null
   if (mode === 'online') return playOnline(cards)
-  if (busy || match.game.done || roundView) return
+  if (busy || match.game.done) return
   busy = true
   flyFrom = captureFly(cards)
+  oldHand = captureHand(cards)
   const before = match.game.played.map(p => p.slice())
   try { showTurn(match.playLocal(cards), before) } catch (e) { console.error(e) }
   busy = false
@@ -613,8 +621,14 @@ function clickCard(id) {
 }
 
 function showTurn(res, before) {
-  // a finished round opens the round review; otherwise remember what everyone just played
-  if (res.round_end) { roundView = res.round_end.round; lastTurn = null; lastNew = {}; flyFrom = []; return }
+  // a new hand is coming (passed to you, or freshly dealt)
+  newHand = true
+  // a finished round: show its summary popup (not after the last round; the final screen covers it)
+  if (res.round_end) {
+    lastTurn = null; lastNew = {}; flyFrom = []
+    if (!match.game.done) setTimeout(() => showRoundSummary(res.round_end), 0)
+    return
+  }
   lastTurn = res.turn
   lastNew = {}
   popShown = false
@@ -668,6 +682,35 @@ function animateFly() {
   })
 }
 
+// copy of your hand as it looks now (minus the cards you're playing), to slide away to the left
+function captureHand(cards = []) {
+  const hand = $('hand')
+  if (!hand) return null
+  const rect = hand.getBoundingClientRect()
+  const copy = hand.cloneNode(true)
+  copy.removeAttribute('id')
+  const playing = SushiGo.asCards(cards)
+  copy.querySelectorAll('[data-id]').forEach(el => { if (playing.includes(+el.dataset.id)) el.style.visibility = 'hidden' })
+  copy.classList.remove('incoming')
+  return { copy, rect }
+}
+
+function animateHands() {
+  if (oldHand) {
+    const { copy, rect } = oldHand
+    oldHand = null
+    Object.assign(copy.style, { position: 'fixed', left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px',
+      margin: 0, zIndex: 40, pointerEvents: 'none' })
+    document.body.appendChild(copy)
+    copy.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-180px)', opacity: 0 }],
+      { duration: 280, easing: 'ease-in', fill: 'forwards' }).onfinish = () => copy.remove()
+  }
+  if (newHand) {
+    newHand = false
+    $('hand')?.classList.add('incoming')
+  }
+}
+
 // show a table card as if it had `count` copies (0 = not there yet)
 function showCount(card, count) {
   card.style.visibility = count > 0 ? '' : 'hidden'
@@ -684,14 +727,14 @@ function sideHTML(st) {
   const rounds = [1, 2, 3].map(r => `<span class="rdot ${st.over || r < st.round ? 'done' : r === st.round ? 'now' : ''}">R${r}</span>`).join('')
   const done = st.over ? 1 : (HAND[n] - total(st.hand)) / HAND[n]
   const rows = st.players.slice().sort((a, b) => b.score - a.score)
-  const now = st.over || roundView ? 0 : st.round
+  const now = st.over ? 0 : st.round
   // R1-R3 columns: a finished round's points (cards + maki), the live count for this round, or blank
   const cell = (r, p) => {
     if (r < rr.length) return rr[r].players[p.seat].own + rr[r].players[p.seat].maki
     return r + 1 === now ? p.live : ''
   }
   return `<aside class="side">
-    <section class="panel"><div class="label">Round</div><div class="rounds">${rounds}</div><div class="progress"><div style="width:${roundView ? 0 : done * 100}%"></div></div></section>
+    <section class="panel"><div class="label">Round</div><div class="rounds">${rounds}</div><div class="progress"><div style="width:${done * 100}%"></div></div></section>
     <section class="panel"><div class="label">Scores</div>
       <table class="sb"><tr><th>Player</th>${[1, 2, 3].map(r => `<th class="${r === now ? 'now' : ''}">R${r}</th>`).join('')}<th title="Puddings">🍮</th><th>Total</th></tr>
       ${rows.map(p => `<tr class="${p.is_you ? 'me' : ''}"><td>${esc(p.is_you ? 'You' : p.name)}</td>
@@ -749,19 +792,16 @@ function tableHTML(st) {
         <div class="prompt">${promptHTML(st)}</div>
         <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
       </div>
-      <div class="roundpts"><div class="label">This round</div><div class="num">${me.live ?? me.round_points}</div><div class="label">points</div></div>
+      <div class="roundpts"><div class="label">This round</div><div class="num">${me.live ?? me.round_points}</div><div class="label">points</div>
+        <div class="tot">Total <b>${me.score}</b></div></div>
     </section>`
 }
 
 function renderGame(arrived = false) {
   const st = match.state(), n = st.n_players
   const order = Array.from({ length: n - 1 }, (_, k) => (st.you + k + 1) % n)   // the seats after you, in passing order
-  if (roundView) {                                   // show the tables from the round that just ended
-    const res = st.round_results[roundView - 1]
-    st.players.forEach(p => { p.played = res.players[p.seat].played; p.live = res.players[p.seat].own + res.players[p.seat].maki })
-  }
   const buttons = mode === 'online' ? '' : '<button class="btn small" onclick="startLocal()">New game</button>'
-  const main = roundView ? roundReviewHTML(st) : st.over ? finalHTML(st) : tableHTML(st)
+  const main = st.over ? finalHTML(st) : tableHTML(st)
   $('app').innerHTML = header(buttons + menuButton()) + `<div class="game">
     <div class="board">
       <div class="opps">${order.map((seat, i) => oppHTML(st.players[seat], i === 0)).join('')}</div>
@@ -771,87 +811,31 @@ function renderGame(arrived = false) {
   </div>`
   document.querySelectorAll('.hand button').forEach(b => b.onclick = () => clickCard(+b.dataset.id))
   popShown = true
-  if (arrived && !roundView && !st.over) {
+  if (arrived && !st.over) {
     if (flyFrom.length) animateFly()
-    else $('hand')?.classList.add('arrive')
+    animateHands()
   }
 }
 
-// ---------------------------------------------------------------- round review (+ ready for the next round)
-function roundReviewHTML(st) {
-  const r = roundView, res = st.round_results[r - 1], last = r === 3
-  const s = match.summary(r)
-  const labels = ['Best', 'Good', 'Inaccuracy', 'Mistake', 'Blunder', 'Forced']
-  const tags = labels.filter(l => s.counts[l]).map(l => `<span class="tag ${l}">${s.counts[l]} ${l}</span>`).join('')
+// ---------------------------------------------------------------- round summary popup
+// After rounds 1 and 2: points everyone gained and your accuracy, in the middle of the screen.
+// It fades out on its own (or click it); the game carries on underneath. The pick-by-pick
+// review is on the final screen.
+function showRoundSummary(res) {
+  document.querySelector('.toast')?.remove()
+  const st = match.state(), s = match.summary(res.round)
   const gains = res.players.slice().sort((a, b) => b.total - a.total).map(x => {
     const p = st.players[x.seat]
-    const parts = [`cards ${x.own}`, `maki ${x.maki}`].concat(x.pudding ? [`pudding ${x.pudding > 0 ? '+' : ''}${x.pudding}`] : [])
-    return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>+${x.total}</b><small>${parts.join(' · ')}</small></div>`
+    return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>+${x.total}</b><small>cards ${x.own} · maki ${x.maki}</small></div>`
   }).join('')
-
-  const rows = s.moves.map(m => {
-    const pct = c => Math.round(m.probs[c] * 100)
-    if (m.kind === 'chopsticks') {
-      const did = m.chosen === KEEP ? 'kept your chopsticks' : `used chopsticks for <b>${nameOf(m.chosen)}</b>`
-      const ai = m.best === KEEP ? 'keep them' : `take ${nameOf(m.best)}`
-      return `<div class="prow sub"><span class="when">🥢</span><span>You ${did}</span>
-        <span class="verdict"><span class="tag ${m.label}">${m.label}</span><br>${m.label === 'Best' ? `AI agrees (${pct(m.chosen)}%)` : `AI would ${ai} (${pct(m.best)}%)`}</span></div>`
-    }
-    const cards = m.hand.map((c, id) => {
-      if (!c) return ''
-      const cls = [id === m.chosen ? 'you' : '', id === m.best && !m.forced ? 'ai' : ''].join(' ')
-      return cardHTML(id, 'sm', { count: c, cls })
-    }).join('')
-    const verdict = m.auto ? 'Time ran out, the AI picked for you' : m.forced ? 'Only one choice'
-      : m.label === 'Best' ? `You played ${nameOf(m.chosen)}, the AI's top pick (${pct(m.chosen)}%)`
-      : `You played ${nameOf(m.chosen)} (${pct(m.chosen)}%)<br>AI: <b>${nameOf(m.best)}</b> (${pct(m.best)}%)`
-    return `<div class="prow"><span class="when">Pick ${m.pick}</span><div class="mini">${cards}</div>
-      <span class="verdict"><span class="tag ${m.label}">${m.label}</span><br>${verdict}</span></div>`
-  }).join('')
-
-  // who still has to press ready (online only; AIs never do)
-  let foot
-  if (mode === 'online') {
-    const ready = Object.fromEntries(vals(room?.ready?.[r]))
-    leftSeats().forEach(seat => { ready[seat] = true })
-    const humans = Object.keys(match.humans).map(Number)   // includes you
-    const waiting = humans.filter(seat => !ready[seat])
-    const meReady = !!ready[match.mySeat]
-    const names = waiting.filter(x => x !== match.mySeat).map(x => esc(match.seatName(x))).join(', ')
-    leftSeats().forEach(seat => { ready[seat] = true })            // people who left don't hold up the round
-    const slow = isHost() && meReady && Date.now() - (waitStart[`ready${r}`] || Date.now()) > 30000
-    foot = `<span class="wait">${meReady ? (names ? `Waiting for ${names}…` : 'Starting…') : names ? `${names} ${waiting.filter(x => x !== match.mySeat).length > 1 ? 'are' : 'is'} still reviewing.` : ''}</span>
-      ${slow && names ? `<button class="btn white small" onclick="forceReady(${r})">Continue without them</button>` : ''}
-      ${last ? '<button class="btn big" onclick="roundView=null;renderGame()">See final results</button>'
-        : `<button class="btn big" ${meReady ? 'disabled' : ''} onclick="readyUp(${r})">${meReady ? 'Ready ✓' : `Ready for round ${r + 1}`}</button>`}`
-  } else {
-    foot = `<button class="btn big" onclick="readyUp(${r})">${last ? 'See final results' : `Ready for round ${r + 1}`}</button>`
-  }
-
-  return `<section class="panel stage">
-    <div class="stage-top"><h2>Round ${r} done</h2><div class="gains">${gains}</div></div>
-    <div class="stage-body">
-      <div class="accbox"><div class="label">Your accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div>
-        <div class="legend" style="margin-top:10px;justify-content:center"><span><i style="background:var(--teal)"></i>you</span><span><i style="background:var(--yellow)"></i>AI's pick</span></div></div>
-      <div class="picks">${rows || '<p style="padding:12px">No picks this round.</p>'}</div>
-    </div>
-    <div class="stage-foot">${foot}</div>
-  </section>`
-}
-
-function readyUp(r) {
-  if (mode === 'online' && r < 3) {
-    waitStart[`ready${r}`] = waitStart[`ready${r}`] || Date.now()
-    SushiOnline.Rooms.ready(net, roomCode, r, match.mySeat)
-    return renderGame()
-  }
-  roundView = null
-  renderGame(true)
-}
-
-function forceReady(r) {
-  const ready = Object.fromEntries(vals(room?.ready?.[r]))
-  Object.keys(match.humans).map(Number).filter(s => !ready[s]).forEach(s => SushiOnline.Rooms.ready(net, roomCode, r, s))
+  const box = document.createElement('div')
+  box.className = 'toast panel'
+  box.innerHTML = `<h2>Round ${res.round} done</h2><div class="gains">${gains}</div>
+    <div class="acc-line">Your accuracy <b style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</b></div>`
+  box.onclick = () => box.remove()
+  document.body.appendChild(box)
+  setTimeout(() => box.classList.add('out'), 3600)
+  setTimeout(() => box.remove(), 4200)
 }
 
 // ---------------------------------------------------------------- final screen
@@ -978,7 +962,7 @@ async function joinRoom(code) {
 }
 
 function openRoom(code) {
-  roomCode = code; match = null; myPick = null; recorded = false; sel = null; roundView = null; lastTurn = null; lastNew = {}; mode = 'lobby'
+  roomCode = code; match = null; myPick = null; recorded = false; sel = null; lastTurn = null; lastNew = {}; mode = 'lobby'
   const params = new URLSearchParams(location.search); params.set('room', code)
   history.replaceState(null, '', `${location.pathname}?${params}`)
   if (unsubscribe) unsubscribe()
@@ -1069,7 +1053,7 @@ function rematch() {
 // the acting host picks for anyone whose 25 seconds ran out (only for that turn)
 function enforceTimeout() {
   const t = match.turn, start = turnStart[t]
-  if (!isHost() || match.game.done || roundView || !start || autoSent[t]) return
+  if (!isHost() || match.game.done || !start || autoSent[t]) return
   if (Date.now() - start < (TURN_SECONDS + HOST_GRACE) * 1000) return
   const picks = Object.fromEntries(vals(room.picks?.[t]).filter(([s, c]) => validPick(Number(s), c)))
   const late = Object.keys(match.humans).map(Number).filter(s => picks[s] === undefined)
@@ -1081,7 +1065,7 @@ function enforceTimeout() {
 }
 
 function playOnline(cards) {
-  if (myPick !== null || match.game.done || roundView || timeUp()) return
+  if (myPick !== null || match.game.done || timeUp()) return
   if (room?.picks?.[match.turn]?.[match.mySeat] !== undefined) return renderGame()   // already picked for you
   myPick = cards
   SushiOnline.Rooms.pick(net, roomCode, match.turn, match.mySeat, cards)
@@ -1098,7 +1082,7 @@ function sync(data) {
 
   const seats = Object.fromEntries(vals(room.seats).map(([s, v]) => [Number(s), v]))
   if (match && room.seed !== matchSeed) {             // a rematch started: begin the new game from scratch
-    match = null; myPick = null; sel = null; roundView = null; lastTurn = null; lastNew = {}; flyFrom = []
+    match = null; myPick = null; sel = null; lastTurn = null; lastNew = {}; flyFrom = []
     turnStart = {}; autoSent = {}; recorded = false; mode = 'online'
   }
   if (!match) {
@@ -1133,18 +1117,12 @@ function sync(data) {
     const picks = Object.fromEntries(vals(room.picks?.[t]).map(([s, c]) => [Number(s), c]).filter(([s, c]) => validPick(s, c)))
     if (match.game.done || Object.keys(picks).length < room.n) break
     const thinking = Object.fromEntries(vals(room.thinking?.[t]).map(([s, v]) => [Number(s), v]))
-    if (myPick !== null && !roundView) flyFrom = captureFly(myPick)
+    if (myPick !== null && !arrived) { flyFrom = captureFly(myPick); oldHand = captureHand(myPick) }
     const before = match.game.played.map(p => p.slice())
     showTurn(match.applyTurn(picks, thinking), before)
     myPick = null; sel = null; arrived = true
   }
 
-  // leave the round review once every human is ready (AIs are always ready)
-  if (roundView && roundView < 3) {
-    const ready = Object.fromEntries(vals(room.ready?.[roundView]))
-    leftSeats().forEach(seat => { ready[seat] = true })
-    if (Object.keys(match.humans).every(s => ready[s])) { roundView = null; arrived = true; flyFrom = [] }
-  }
 
   // the 25-second timer starts when the first pick of this turn arrives
   const now = Object.fromEntries(vals(room.picks?.[match.turn]).filter(([s, c]) => validPick(Number(s), c)))
@@ -1180,11 +1158,10 @@ setInterval(() => {
   const sec = secondsLeft(), el = $('timer')
   if (el && sec !== null) { el.textContent = `⏱ ${sec}s`; el.classList.toggle('gold', sec <= 5) }
   // redraw only when something visible changes: time ran out, someone left, the timer appeared
-  const key = [match.turn, sec === null, sec === 0, leftSeats().join(), roundView].join('|')
+  const key = [match.turn, sec === null, sec === 0, leftSeats().join()].join('|')
   if (key !== lastTick) { lastTick = key; renderGame() }
 }, 500)
-// the host's "continue without them" button on the round review appears after 30s
-setInterval(() => { if (mode === 'online' && match && roundView) renderGame() }, 5000)
+
 
 // ---------------------------------------------------------------- start-up
 ;(async () => {
