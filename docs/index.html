@@ -188,7 +188,7 @@
   /* round summary popup */
   .toast { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 60; padding: 18px 24px 20px;
            text-align: center; width: max-content; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
-  .toast.out { opacity: 0; }
+  .toast.out { opacity: 0; transition-duration: .3s; pointer-events: none; }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, -44%); } }
   .toast h2 { margin: 0 0 10px; font-size: 26px; }
   .toast .gains { justify-content: center; }
@@ -381,10 +381,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=33"></script>
-<script src="engine.js?v=33"></script>
-<script src="firebase-config.js?v=33"></script>
-<script src="online.js?v=33"></script>
+<script src="data.js?v=34"></script>
+<script src="engine.js?v=34"></script>
+<script src="firebase-config.js?v=34"></script>
+<script src="online.js?v=34"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -647,7 +647,16 @@ function submit(cards) {
   if (match.game.done) recordResult({ humans: 1 })
 }
 
+// fade out the round summary popup (when you start playing the next round)
+function hideRoundSummary() {
+  const box = document.querySelector('.toast')
+  if (!box) return
+  box.classList.add('out')
+  setTimeout(() => box.remove(), 300)
+}
+
 function clickCard(id) {
+  hideRoundSummary()
   const g = match.game, me = match.mySeat
   if (!g.canUseChopsticks(me)) return submit([id])
   if (sel === null) { sel = id; return renderGame() }               // ask: second card?
