@@ -1,7 +1,7 @@
 // Sushi Go! game + trained AI, running fully in the browser.
 // The Game class mirrors sushigo/game.py, scoring.py and env.py line for line, so the
 // exported networks see exactly the same observation they saw in training.
-; (function () {
+;(function () {
   const D = (typeof window !== 'undefined' ? window : globalThis).SUSHI_DATA   // written by export_web.py
   const N_TYPES = D.names.length
   const C = Object.fromEntries(D.names.map((name, i) => [name, i]))          // card name -> number
@@ -58,7 +58,7 @@
   // ---------------- scoring ----------------
 
   const NIGIRI_POINTS = [[C.EGG, 1], [C.SALMON, 2], [C.SQUID, 3],
-  [D.wasabi_slots.EGG, 3], [D.wasabi_slots.SALMON, 6], [D.wasabi_slots.SQUID, 9]]
+    [D.wasabi_slots.EGG, 3], [D.wasabi_slots.SALMON, 6], [D.wasabi_slots.SQUID, 9]]
 
   function scoreOwn(p) {
     const tempura = Math.floor(p[C.TEMPURA] / 2) * 5
@@ -338,16 +338,16 @@
       const obs = g.obsFor(me), legal = g.maskFor(me)
       const probs = policyProbs(this.policy, obs, legal)
       const base = { turn: this.turn, round: g.round, pick: this.turn % D.hand_size[n] + 1, hand: g.hands[me].slice() }
+      // your time ran out and the AI picked for you: shown in the review, but not counted in your accuracy
+      const auto = thinking[me] && thinking[me].auto ? { label: 'Forced', forced: true, auto: true } : {}
       this.review.evals.push({ turn: this.turn, round: g.round, lead: g.lead(me) + valueOf(this.value, obs) })
-      this.review.moves.push({ ...base, kind: 'card', chosen: mine[0], probs, ...rateMove(probs, mine[0], legal) })
+      this.review.moves.push({ ...base, kind: 'card', chosen: mine[0], probs, ...rateMove(probs, mine[0], legal), ...auto })
       if (g.canUseChopsticks(me)) {
         const legal2 = g.maskFor(me, mine[0])
         const probs2 = policyProbs(this.policy, g.obsFor(me, mine[0]), legal2)
         const chosen2 = mine.length === 2 ? mine[1] : KEEP
-        this.review.moves.push({
-          ...base, kind: 'chopsticks', first: mine[0], chosen: chosen2, probs: probs2,
-          ...rateMove(probs2, chosen2, legal2)
-        })
+        this.review.moves.push({ ...base, kind: 'chopsticks', first: mine[0], chosen: chosen2, probs: probs2,
+          ...rateMove(probs2, chosen2, legal2), ...auto })
       }
 
       // keep this round's final tables for the summary (the game clears them)

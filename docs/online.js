@@ -5,6 +5,8 @@
 //   - Each turn, every human writes their pick to rooms/<code>/picks/<turn>/<seat>.
 //   - The host's browser fills in the AI seats' picks for that turn.
 //   - When a turn has a pick for every seat, every browser applies it locally.
+//   - rooms/<code>/online/<uid> is true while that person's browser is connected
+//     (Firebase removes it by itself when they close the tab or lose connection).
 // So the database only ever stores picks, never the game itself.
 //
 // Two transports with the same methods:
@@ -31,6 +33,14 @@
     update(path, values) { return this.db.update(this.ref(path), values) }
     push(path, value) { return this.db.push(this.ref(path), value) }
     on(path, callback) { return this.db.onValue(this.ref(path), snap => callback(snap.val())) }
+    presence(path) {
+      // true while connected; Firebase deletes it on disconnect, and we set it again on reconnect
+      const mark = this.ref(path)
+      this.db.onValue(this.ref('.info/connected'), snap => {
+        if (!snap.val()) return
+        this.db.onDisconnect(mark).remove().then(() => this.db.set(mark, true))
+      })
+    }
   }
 
   class LocalTransport {
@@ -85,6 +95,11 @@
     }
     async push(path, value) {
       await this.set(`${path}/${Date.now()}${Math.random().toString(36).slice(2, 6)}`, value)
+    }
+    presence(path) {
+      // best effort for testing: drop the mark when the tab closes
+      this.set(path, true)
+      window.addEventListener('pagehide', () => { localStorage.removeItem(`sg:${path}`); this.channel.postMessage('changed') })
     }
     on(path, callback) {
       const fn = () => callback(this.read(path))
@@ -141,7 +156,12 @@
     // "ready for the next round" after the round review (AIs never need to be ready)
     ready: (t, code, round, seat) => t.set(`rooms/${code}/ready/${round}/${seat}`, true),
 
+    // mark this browser as connected to the room (so others can see if you leave)
+    presence: (t, code) => t.presence(`rooms/${code}/online/${t.uid}`),
+
+    // an AI takes over a seat; reclaim = the person came back and takes it again
     makeAI: (t, code, seat) => t.set(`rooms/${code}/seats/${seat}/ai`, true),
+    reclaim: (t, code, seat) => t.set(`rooms/${code}/seats/${seat}/ai`, false),
 
     finish: (t, code) => t.set(`rooms/${code}/status`, 'done'),
   }

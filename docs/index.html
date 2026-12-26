@@ -299,10 +299,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=12"></script>
-<script src="engine.js?v=12"></script>
-<script src="firebase-config.js?v=12"></script>
-<script src="online.js?v=12"></script>
+<script src="data.js?v=14"></script>
+<script src="engine.js?v=14"></script>
+<script src="firebase-config.js?v=14"></script>
+<script src="online.js?v=14"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -357,6 +357,12 @@ let lastNew = {}                   // seat -> table slots that got a card last t
 let flyFrom = []                   // where your played cards were in your hand (to slide them onto the table)
 let net = null                     // online transport (null = offline)
 let roomCode = null, room = null, unsubscribe = null, myPick = null, waitStart = {}
+let turnStart = {}                 // turn -> when the first pick of that turn arrived (starts the 25s timer)
+let autoSent = {}                  // turns the host already auto-picked for (so it only writes once)
+let offlineSince = {}              // uid -> when we noticed they disconnected
+let popShown = false               // opponents' new cards only pop in once
+const TURN_SECONDS = 25            // time to pick once someone has picked
+const HOST_GRACE = 2               // the host waits a little longer, so a last-second pick still counts
 let myName = localStorage.getItem('sg_name') || ''
 
 // ---------------------------------------------------------------- small pieces
@@ -379,6 +385,7 @@ function pickLine(seat) {
   if (!lastTurn || lastTurn.picks[seat] === undefined) return '<div class="pick"></div>'
   const cards = picksOf(seat), info = lastTurn.thinking[seat]
   const took = `took <b>${nameOf(cards[0])}</b>` + (cards.length === 2 ? ` + <b>${nameOf(cards[1])}</b> with 🥢` : '')
+  if (info && info.auto) return `<div class="pick">${took} · <i>time ran out, the AI picked</i></div>`
   if (!info || !info.options) return `<div class="pick">${took}</div>`               // a human
   const opts = vals(info.options).map(([, o]) => o)
   const p = (opts.find(o => o.card === cards[0]) || { p: 0 }).p
@@ -397,9 +404,11 @@ ${subExtra}</div></div>${extra}
 }
 
 function oppHTML(p, getsMyHand) {
+  const left = mode === 'online' && leftSeats().includes(p.seat)
+  const tags = (getsMyHand ? '<span class="tagpill">gets your hand</span>' : '') + (left ? '<span class="tagpill" style="background:var(--red)">left</span>' : '')
   return `<section class="panel opp">
-    ${whoHTML(p, '', getsMyHand ? '<span class="tagpill">gets your hand</span>' : '')}
-    ${playedRow(p.played, 'sm', { pop: lastNew[p.seat] || [] })}
+    ${whoHTML(p, '', tags)}
+    ${playedRow(p.played, 'sm', { pop: popShown ? [] : lastNew[p.seat] || [] })}
     ${pickLine(p.seat)}
   </section>`
 }
@@ -523,6 +532,7 @@ function showTurn(res, before) {
   if (res.round_end) { roundView = res.round_end.round; lastTurn = null; lastNew = {}; flyFrom = []; return }
   lastTurn = res.turn
   lastNew = {}
+  popShown = false
   match.game.played.forEach((p, seat) => { lastNew[seat] = p.flatMap((c, slot) => c > (before[seat][slot] || 0) ? [slot] : []) })
 }
 
@@ -603,12 +613,17 @@ function sideHTML(st) {
 
 function promptHTML(st) {
   if (st.over) return ''
-  if (mode === 'online' && myPick !== null) return waitingHTML()
+  if (mode === 'online') {
+    const left = leftHTML()
+    if (myPick !== null) return waitingHTML() + left
+    if (timeUp()) return `<span class="muted">⏱ Time's up, the AI is picking for you this turn.</span>` + left
+    if (sel === null) return timerHTML() + `<span class="muted">Click a card to play it.</span>` + left
+  }
   if (sel !== null) {
     const dup = match.game.hands[st.you][sel] >= 2
     return `<span class="chop-hint">🥢 You picked <b>${nameOf(sel)}</b>. Pick a second card${dup ? ` (or ${look(sel)[1]} again)` : ''}, or keep your chopsticks.</span>
       <button class="btn small" onclick="submit([sel])">Just ${look(sel)[1]}</button>
-      <button class="btn white small" onclick="sel=null;renderGame()">Change</button>`
+      <button class="btn white small" onclick="sel=null;renderGame()">Change</button>${mode === 'online' ? timerHTML() : ''}`
   }
   return `<span class="muted">Click a card to play it.</span>`
 }
@@ -617,7 +632,7 @@ function tableHTML(st) {
   const n = st.n_players, me = st.players[st.you]
   const pick = HAND[n] - total(st.hand) + 1
   const next = st.players[(st.you + 1) % n]
-  const locked = busy || st.over || myPick !== null
+  const locked = busy || st.over || myPick !== null || (mode === 'online' && timeUp())
   const mine = SushiGo.asCards(myPick ?? [])
   const hand = st.hand.map((c, id) => {
     if (!c) return ''
@@ -665,6 +680,7 @@ function renderGame(arrived = false) {
     ${sideHTML(st)}
   </div>`
   document.querySelectorAll('.hand button').forEach(b => b.onclick = () => clickCard(+b.dataset.id))
+  popShown = true
   if (arrived && !roundView && !st.over) {
     if (flyFrom.length) animateFly()
     else $('hand')?.classList.add('arrive')
@@ -696,7 +712,7 @@ function roundReviewHTML(st) {
       const cls = [id === m.chosen ? 'you' : '', id === m.best && !m.forced ? 'ai' : ''].join(' ')
       return cardHTML(id, 'sm', { count: c, cls })
     }).join('')
-    const verdict = m.forced ? 'Only one choice'
+    const verdict = m.auto ? 'Time ran out, the AI picked for you' : m.forced ? 'Only one choice'
       : m.label === 'Best' ? `You played ${nameOf(m.chosen)}, the AI's top pick (${pct(m.chosen)}%)`
       : `You played ${nameOf(m.chosen)} (${pct(m.chosen)}%)<br>AI: <b>${nameOf(m.best)}</b> (${pct(m.best)}%)`
     return `<div class="prow"><span class="when">Pick ${m.pick}</span><div class="mini">${cards}</div>
@@ -707,11 +723,13 @@ function roundReviewHTML(st) {
   let foot
   if (mode === 'online') {
     const ready = Object.fromEntries(vals(room?.ready?.[r]))
+    leftSeats().forEach(seat => { ready[seat] = true })
     const humans = Object.keys(match.humans).map(Number)   // includes you
     const waiting = humans.filter(seat => !ready[seat])
     const meReady = !!ready[match.mySeat]
     const names = waiting.filter(x => x !== match.mySeat).map(x => esc(match.seatName(x))).join(', ')
-    const slow = room.host === net.uid && meReady && Date.now() - (waitStart[`ready${r}`] || Date.now()) > 30000
+    leftSeats().forEach(seat => { ready[seat] = true })            // people who left don't hold up the round
+    const slow = isHost() && meReady && Date.now() - (waitStart[`ready${r}`] || Date.now()) > 30000
     foot = `<span class="wait">${meReady ? (names ? `Waiting for ${names}…` : 'Starting…') : names ? `${names} ${waiting.filter(x => x !== match.mySeat).length > 1 ? 'are' : 'is'} still reviewing.` : ''}</span>
       ${slow && names ? `<button class="btn white small" onclick="forceReady(${r})">Continue without them</button>` : ''}
       ${last ? '<button class="btn big" onclick="roundView=null;renderGame()">See final results</button>'
@@ -868,6 +886,8 @@ function openRoom(code) {
   const params = new URLSearchParams(location.search); params.set('room', code)
   history.replaceState(null, '', `${location.pathname}?${params}`)
   if (unsubscribe) unsubscribe()
+  turnStart = {}; autoSent = {}; offlineSince = {}
+  SushiOnline.Rooms.presence(net, code)
   unsubscribe = net.on(`rooms/${code}`, data => sync(data))
 }
 
@@ -895,23 +915,67 @@ function renderLobby() {
   if (isHost) $('go').onclick = () => SushiOnline.Rooms.start(net, roomCode, room)
 }
 
+// ---------------------------------------------------------------- online helpers
+// who does the host's jobs (AI picks, timeouts): the host, or if they left, the first person still connected
+function actingHost() {
+  const online = room?.online || {}
+  if (!Object.keys(online).length || online[room.host]) return room.host
+  const here = vals(room.seats).map(([s, v]) => [Number(s), v]).filter(([, v]) => !v.ai && v.uid && online[v.uid]).sort((a, b) => a[0] - b[0])
+  return here.length ? here[0][1].uid : room.host
+}
+const isHost = () => !!room && actingHost() === net.uid
+
+// human seats (not you) whose browser has been disconnected for a few seconds
+function leftSeats() {
+  if (!room?.online || !room.online[net.uid] || !match) return []
+  return vals(room.seats).map(([s, v]) => [Number(s), v])
+    .filter(([s, v]) => !v.ai && v.uid && s !== match.mySeat && !room.online[v.uid] && Date.now() - (offlineSince[v.uid] || Date.now()) > 3000)
+    .map(([s]) => s)
+}
+
+function leftHTML() {
+  return leftSeats().filter(s => !match.isAI(s)).map(s =>
+    `<span class="chop-hint" style="background:#ffd6d6"><b>${esc(match.seatName(s))}</b> left the game.</span>
+     <button class="btn small" onclick="makeAI(${s})">Let an AI take over</button>`).join('')
+}
+
+// seconds left to pick this turn (null = nobody has picked yet, so no timer)
+function secondsLeft() {
+  const start = turnStart[match.turn]
+  return start ? Math.max(0, TURN_SECONDS - Math.floor((Date.now() - start) / 1000)) : null
+}
+const timeUp = () => secondsLeft() === 0
+const timerHTML = () => secondsLeft() === null ? '' : `<span class="chip ${secondsLeft() <= 5 ? 'gold' : ''}" id="timer">⏱ ${secondsLeft()}s</span>`
+
 function waitingHTML() {
   const picks = Object.fromEntries(vals(room?.picks?.[match.turn]))
   const waiting = Object.keys(match.humans).map(Number).filter(s => picks[s] === undefined && s !== match.mySeat)
   const names = waiting.map(s => esc(match.seatName(s))).join(', ')
   const mine = SushiGo.asCards(myPick)
-  let html = `<span class="muted">You picked <b>${mine.map(nameOf).join(' + ')}</b>. ${waiting.length ? `Waiting for ${names}…` : 'Revealing…'}</span>`
-  if (room.host === net.uid) {
-    const slow = waiting.filter(s => Date.now() - (waitStart[`${match.turn}:${s}`] || Date.now()) > 20000)
-    html += slow.map(s => `<button class="btn white small" onclick="makeAI(${s})">Let the AI play for ${esc(match.seatName(s))}</button>`).join('')
-  }
-  return html
+  const auto = room?.thinking?.[match.turn]?.[match.mySeat]?.auto
+  return `<span class="muted">${auto ? 'Time ran out, the AI picked' : 'You picked'} <b>${mine.map(nameOf).join(' + ')}</b>.
+    ${waiting.length ? `Waiting for ${names}…` : 'Revealing…'}</span>${waiting.length ? timerHTML() : ''}`
 }
 
 function makeAI(seat) { SushiOnline.Rooms.makeAI(net, roomCode, seat) }
 
+// the acting host picks for anyone whose 25 seconds ran out (only for that turn)
+function enforceTimeout() {
+  const t = match.turn, start = turnStart[t]
+  if (!isHost() || match.game.done || roundView || !start || autoSent[t]) return
+  if (Date.now() - start < (TURN_SECONDS + HOST_GRACE) * 1000) return
+  const picks = Object.fromEntries(vals(room.picks?.[t]))
+  const late = Object.keys(match.humans).map(Number).filter(s => picks[s] === undefined)
+  if (!late.length) return
+  autoSent[t] = true
+  const out = {}, thinking = {}
+  late.forEach(s => { const ai = match.aiPick(s); out[s] = ai.cards; thinking[s] = { options: ai.thinking, chop: ai.chop || null, auto: true } })
+  SushiOnline.Rooms.fillAI(net, roomCode, t, out, thinking)
+}
+
 function playOnline(cards) {
-  if (myPick !== null || match.game.done || roundView) return
+  if (myPick !== null || match.game.done || roundView || timeUp()) return
+  if (room?.picks?.[match.turn]?.[match.mySeat] !== undefined) return renderGame()   // already picked for you
   myPick = cards
   SushiOnline.Rooms.pick(net, roomCode, match.turn, match.mySeat, cards)
   renderGame()
@@ -931,7 +995,21 @@ function sync(data) {
     match = new SushiGo.Match({ n: room.n, seed: room.seed, mySeat, humans })
     mode = mode === 'online-review' ? mode : 'online'
   }
-  Object.entries(seats).forEach(([s, v]) => { if (v.ai && !match.isAI(Number(s))) match.makeAI(Number(s)) })
+  Object.entries(seats).forEach(([s, v]) => {
+    s = Number(s)
+    if (s === match.mySeat) {
+      if (v.ai) SushiOnline.Rooms.reclaim(net, roomCode, s)        // you came back: take your seat back from the AI
+      return
+    }
+    if (v.ai && !match.isAI(s)) match.makeAI(s)                      // an AI took over
+    if (!v.ai && match.isAI(s) && v.uid) match.humans[s] = v.name    // they came back
+  })
+  // notice who disconnected (and when), for the "left the game" message
+  Object.values(seats).forEach(v => {
+    if (!v.uid) return
+    if (room.online && !room.online[v.uid]) offlineSince[v.uid] = offlineSince[v.uid] || Date.now()
+    else delete offlineSince[v.uid]
+  })
 
   // apply every turn that has a pick from every seat
   let arrived = false
@@ -948,15 +1026,18 @@ function sync(data) {
   // leave the round review once every human is ready (AIs are always ready)
   if (roundView && roundView < 3) {
     const ready = Object.fromEntries(vals(room.ready?.[roundView]))
+    leftSeats().forEach(seat => { ready[seat] = true })
     if (Object.keys(match.humans).every(s => ready[s])) { roundView = null; arrived = true; flyFrom = [] }
   }
 
-  // remember when we started waiting for each human (for the "let the AI play" button)
+  // the 25-second timer starts when the first pick of this turn arrives
   const now = Object.fromEntries(vals(room.picks?.[match.turn]))
-  Object.keys(match.humans).forEach(s => { const k = `${match.turn}:${s}`; if (now[s] === undefined && !waitStart[k]) waitStart[k] = Date.now() })
+  if (Object.keys(now).length && !turnStart[match.turn]) turnStart[match.turn] = Date.now()
+  // if the AI already picked for you (time ran out, or it played while you were away), show that
+  if (myPick === null && now[match.mySeat] !== undefined && !match.game.done) myPick = now[match.mySeat]
 
   // the host's browser picks for the AI seats once every human has picked
-  if (room.host === net.uid && !match.game.done) {
+  if (isHost() && !match.game.done) {
     const humanSeats = Object.keys(match.humans).map(Number)
     const aiSeats = [...Array(room.n).keys()].filter(s => match.isAI(s) && now[s] === undefined)
     if (aiSeats.length && humanSeats.every(s => now[s] !== undefined)) {
@@ -966,7 +1047,8 @@ function sync(data) {
     }
   }
 
-  if (match.game.done && room.host === net.uid && room.status !== 'done') {
+  enforceTimeout()
+  if (match.game.done && isHost() && room.status !== 'done') {
     const humans = Object.values(seats).filter(v => !v.ai).length
     if (humans < room.n) recordResult({ humans })                // only games with an AI count
     SushiOnline.Rooms.finish(net, roomCode)
@@ -974,13 +1056,32 @@ function sync(data) {
   if (mode === 'online') renderGame(arrived)
 }
 
-// refresh the "waiting for…" lines now and then (and the host's "continue without them" buttons)
-setInterval(() => { if (mode === 'online' && match && (myPick !== null || roundView)) renderGame() }, 5000)
+// ticking clock for online games
+let lastTick = ''
+setInterval(() => {
+  if (mode !== 'online' || !match || !room) return
+  enforceTimeout()
+  const sec = secondsLeft(), el = $('timer')
+  if (el && sec !== null) { el.textContent = `⏱ ${sec}s`; el.classList.toggle('gold', sec <= 5) }
+  // redraw only when something visible changes: time ran out, someone left, the timer appeared
+  const key = [match.turn, sec === null, sec === 0, leftSeats().join(), roundView].join('|')
+  if (key !== lastTick) { lastTick = key; renderGame() }
+}, 500)
+// the host's "continue without them" button on the round review appears after 30s
+setInterval(() => { if (mode === 'online' && match && roundView) renderGame() }, 5000)
 
 // ---------------------------------------------------------------- start
 ;(async () => {
   try { net = await SushiOnline.connect() } catch (e) { console.warn('Online play unavailable:', e); net = null }
   renderMenu()
+  // opened a room link you're already in (reload, closed tab, lost connection)? go straight back to your seat
+  const code = new URLSearchParams(location.search).get('room')
+  if (net && code) {
+    try {
+      const r = await net.get(`rooms/${code}`)
+      if (r && r.players && r.players[net.uid] && r.status !== 'done') openRoom(code)
+    } catch (e) { /* stay on the menu */ }
+  }
 })()
 </script>
 </body>
