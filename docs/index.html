@@ -365,10 +365,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=26"></script>
-<script src="engine.js?v=26"></script>
-<script src="firebase-config.js?v=26"></script>
-<script src="online.js?v=26"></script>
+<script src="data.js?v=27"></script>
+<script src="engine.js?v=27"></script>
+<script src="firebase-config.js?v=27"></script>
+<script src="online.js?v=27"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -868,6 +868,9 @@ function showRoundSummary(res) {
   box.innerHTML = `<h2>Round ${res.round} done</h2><div class="gains">${gains}</div>
     <div class="acc-line">Your accuracy <b style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</b></div>`
   box.onclick = () => box.remove()
+  // centre it over your table (falls back to the middle of the screen)
+  const table = document.querySelector('.mine')?.getBoundingClientRect()
+  if (table) Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: table.top + table.height / 2 + 'px' })
   document.body.appendChild(box)
   setTimeout(() => box.classList.add('out'), 3600)
   setTimeout(() => box.remove(), 4200)
