@@ -299,10 +299,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=10"></script>
-<script src="engine.js?v=10"></script>
-<script src="firebase-config.js?v=10"></script>
-<script src="online.js?v=10"></script>
+<script src="data.js?v=11"></script>
+<script src="engine.js?v=11"></script>
+<script src="firebase-config.js?v=11"></script>
+<script src="online.js?v=11"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -527,11 +527,23 @@ function recordResult({ humans }) {
   SushiOnline.Results.record(net, { n: st.n_players, humans, winner }).catch(() => {})
 }
 
-// slide your played card(s) from the hand onto your table
+// slide your played card(s) from the hand onto your table.
+// While a card is in the air, its spot on the table shows the table as it was before
+// (hidden if it's a new card, the old ×count if it joins a stack), and updates when the card lands.
 function animateFly() {
-  const me = match.mySeat, slots = lastNew[me] || []
-  flyFrom.forEach((f, i) => {
-    const target = document.querySelector(`#myrow [data-slot="${slots[i] ?? slots[0]}"]`)
+  const me = match.mySeat, slots = lastNew[me] || [], before = {}
+  const flights = flyFrom.map((f, i) => ({ ...f, slot: slots[i] ?? slots[0] })).filter(f => f.slot !== undefined)
+  flyFrom = []
+  flights.forEach(f => { before[f.slot] = (before[f.slot] || 0) + 1 })
+  Object.entries(before).forEach(([slot, added]) => {
+    const target = document.querySelector(`#myrow [data-slot="${slot}"]`)
+    if (!target) return
+    const now = match.game.played[me][slot] ?? match.state().players[me].played[slot]
+    showCount(target, now - added)
+    target.dataset.waiting = added
+  })
+  flights.forEach((f, i) => {
+    const target = document.querySelector(`#myrow [data-slot="${f.slot}"]`)
     if (!target) return
     const to = target.getBoundingClientRect()
     const ghost = document.createElement('div')
@@ -539,13 +551,28 @@ function animateFly() {
     ghost.innerHTML = cardHTML(f.id, 'lg')
     Object.assign(ghost.style, { left: f.rect.left + 'px', top: f.rect.top + 'px' })
     document.body.appendChild(ghost)
-    target.style.visibility = 'hidden'
-    const scale = to.width / f.rect.width
-    ghost.animate([{ transform: 'none' }, { transform: `translate(${to.left - f.rect.left}px, ${to.top - f.rect.top}px) scale(${scale})` }],
-      { duration: 520, easing: 'cubic-bezier(.2,.8,.25,1)', delay: i * 90, fill: 'forwards' })
-      .onfinish = () => { ghost.remove(); target.style.visibility = ''; target.classList.add('land') }
+    ghost.animate([{ transform: 'none' }, { transform: `translate(${to.left - f.rect.left}px, ${to.top - f.rect.top}px) scale(${to.width / f.rect.width})` }],
+      { duration: 520, easing: 'cubic-bezier(.2,.8,.25,1)', delay: i * 120, fill: 'forwards' })
+      .onfinish = () => {
+        ghost.remove()
+        if (!target.isConnected) return                       // the table was redrawn meanwhile
+        const left = Number(target.dataset.waiting) - 1
+        target.dataset.waiting = left
+        const now = match.state().players[me].played[f.slot]
+        showCount(target, now - left)
+        target.classList.remove('land'); void target.offsetWidth; target.classList.add('land')
+      }
   })
-  flyFrom = []
+}
+
+// show a table card as if it had `count` copies (0 = not there yet)
+function showCount(card, count) {
+  card.style.visibility = count > 0 ? '' : 'hidden'
+  let badge = card.querySelector('.cnt')
+  if (count > 1) {
+    if (!badge) { badge = document.createElement('span'); badge.className = 'cnt'; card.appendChild(badge) }
+    badge.textContent = `×${count}`
+  } else if (badge) badge.remove()
 }
 
 // ---------------------------------------------------------------- the table
