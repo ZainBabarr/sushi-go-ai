@@ -343,10 +343,10 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=20"></script>
-<script src="engine.js?v=20"></script>
-<script src="firebase-config.js?v=20"></script>
-<script src="online.js?v=20"></script>
+<script src="data.js?v=21"></script>
+<script src="engine.js?v=21"></script>
+<script src="firebase-config.js?v=21"></script>
+<script src="online.js?v=21"></script>
 <script>
 // ---------------------------------------------------------------- card looks
 // Keyed by the card's NAME (from sushigo/cards.py), never by number.
@@ -405,6 +405,7 @@ let turnStart = {}                 // turn -> when the first pick of that turn a
 let autoSent = {}                  // turns the host already auto-picked for (so it only writes once)
 let offlineSince = {}              // uid -> when we noticed they disconnected
 let popShown = false               // opponents' new cards only pop in once
+let matchSeed = null               // the room's seed for the game we're playing (a new seed = a rematch)
 const TURN_SECONDS = 25            // time to pick once someone has picked
 const HOST_GRACE = 2               // the host waits a little longer, so a last-second pick still counts
 let myName = localStorage.getItem('sg_name') || ''
@@ -822,7 +823,10 @@ function finalHTML(st) {
         <span style="margin-left:auto;font-size:13px;color:var(--muted)">🍮 ${p.puddings}</span><span>${p.score}</span></div>`).join('')}</div></div>
     </div>
     <div class="stage-foot"><button class="btn teal big" onclick="renderReview()">Full game review</button>
-      <button class="btn big" onclick="${mode === 'online' ? 'backToMenu()' : 'startLocal()'}">${mode === 'online' ? 'Back to menu' : 'Play again'}</button></div>
+      ${mode === 'online'
+        ? `<button class="btn white big" onclick="backToMenu()">Back to menu</button>
+           <button class="btn big" onclick="rematch()">Rematch</button>`
+        : '<button class="btn big" onclick="startLocal()">Play again</button>'}</div>
   </section>`
 }
 
@@ -889,7 +893,7 @@ function renderReview() {
       <section class="panel tips">Accuracy is how close your picks were to the trained AI's favourite move (100% = always its top choice).
         The line shows how far ahead the AI expected you to finish after each pick.</section>
       <button class="btn teal" onclick="leaveReview()">Back to the result</button>
-      <button class="btn" onclick="${back}">${mode === 'online-review' ? 'Back to menu' : 'Play again'}</button>
+      <button class="btn" onclick="${mode === 'online-review' ? 'rematch()' : back}">${mode === 'online-review' ? 'Rematch' : 'Play again'}</button>
     </aside>
     <div class="review-main">
       <section class="panel chart"><div class="label">How the game went</div><div id="chartbox"></div></section>
@@ -1004,6 +1008,12 @@ function waitingHTML() {
 
 function makeAI(seat) { SushiOnline.Rooms.makeAI(net, roomCode, seat) }
 
+// anyone can start a rematch once the game is over: same room and players, new deal
+function rematch() {
+  if (!room || !match || !match.game.done) return
+  SushiOnline.Rooms.rematch(net, roomCode, room)
+}
+
 // the acting host picks for anyone whose 25 seconds ran out (only for that turn)
 function enforceTimeout() {
   const t = match.turn, start = turnStart[t]
@@ -1032,12 +1042,17 @@ function sync(data) {
   if (room.status === 'lobby') return renderLobby()
 
   const seats = Object.fromEntries(vals(room.seats).map(([s, v]) => [Number(s), v]))
+  if (match && room.seed !== matchSeed) {             // a rematch started: begin the new game from scratch
+    match = null; myPick = null; sel = null; roundView = null; lastTurn = null; lastNew = {}; flyFrom = []
+    turnStart = {}; autoSent = {}; recorded = false; mode = 'online'
+  }
   if (!match) {
     const mySeat = Object.keys(seats).map(Number).find(s => seats[s].uid === net.uid)
     if (mySeat === undefined) { alert('This game started without you.'); return backToMenu() }
     const humans = {}
     Object.entries(seats).forEach(([s, v]) => { if (!v.ai && Number(s) !== mySeat) humans[s] = v.name })
     match = new SushiGo.Match({ n: room.n, seed: room.seed, mySeat, humans })
+    matchSeed = room.seed
     mode = mode === 'online-review' ? mode : 'online'
   }
   Object.entries(seats).forEach(([s, v]) => {

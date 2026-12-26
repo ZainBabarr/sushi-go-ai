@@ -164,6 +164,19 @@
     reclaim: (t, code, seat) => t.set(`rooms/${code}/seats/${seat}/ai`, false),
 
     finish: (t, code) => t.set(`rooms/${code}/status`, 'done'),
+
+    // same room, same people, new deal. Old picks are cleared first, then the new seed starts the game,
+    // so no browser can apply an old pick to the new game. People who left become AIs.
+    async rematch(t, code, room) {
+      for (const key of ['picks', 'thinking', 'ready']) await t.set(`rooms/${code}/${key}`, null)
+      const online = room.online || {}
+      const seats = {}
+      Object.entries(room.seats || {}).forEach(([s, v]) => {
+        if (!v) return
+        seats[s] = v.ai || !v.uid || online[v.uid] ? { ...v } : { ...v, ai: true }
+      })
+      await t.update(`rooms/${code}`, { seats, status: 'playing', seed: Math.floor(Math.random() * 2 ** 31), games: (room.games || 1) + 1 })
+    },
   }
 
   // ---------------- human vs AI results ----------------
