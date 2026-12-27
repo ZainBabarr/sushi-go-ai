@@ -148,9 +148,10 @@
   .tagpill.gold { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); }
   .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 60px; align-items: flex-start; }
   .empty { font-size: 13px; color: var(--muted); align-self: center; }
-  .pick { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px; }
+  .pick { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* always one line */
   .pick b { color: var(--ink); }
-  .pick .alts { font-size: 12px; }
+  @container (max-width: 290px) { .pick { font-size: 11.5px; } }
 
   /* your table: status strip, played cards, prompt, hand */
   .mine { flex: 1; min-height: 0; padding: 14px 18px 16px; border-radius: 22px; background: #fff3d6;
@@ -324,13 +325,13 @@
     .opp { flex: 1 1 300px; max-width: none; }
     .board { gap: 16px; }
     body { overflow: auto; }
-    .game { height: auto; }                                 /* the page scrolls a little instead of squashing your table */
+    .game { height: auto; min-height: calc(100% - 58px); }  /* scrolls a little instead of squashing, fills tall screens */
     .mine { grid-template-columns: 150px 1fr 130px; min-height: 470px; }
   }
   @media (max-width: 960px) {
     body { overflow: auto; }
     .menu { grid-template-columns: 1fr; }
-    .game, .review { height: auto; grid-template-columns: 1fr; }
+    .game, .review { height: auto; min-height: 0; grid-template-columns: 1fr; }
     .opps { flex-wrap: wrap; }
     .opp { flex: 1 1 260px; }
     .stage-body { grid-template-columns: 1fr; }
@@ -390,11 +391,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=57"></script>
-<script src="engine.js?v=57"></script>
-<script src="firebase-config.js?v=57"></script>
-<script src="online.js?v=57"></script>
-<script src="sound.js?v=57"></script>
+<script src="data.js?v=59"></script>
+<script src="engine.js?v=59"></script>
+<script src="firebase-config.js?v=59"></script>
+<script src="online.js?v=59"></script>
+<script src="sound.js?v=59"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -520,15 +521,25 @@ const picksOf = seat => lastTurn ? SushiGo.asCards(lastTurn.picks[seat]) : []
 function pickLine(seat) {
   if (!lastTurn || lastTurn.picks[seat] === undefined) return '<div class="pick"></div>'
   const cards = picksOf(seat), info = lastTurn.thinking[seat]
-  const took = `took <b>${nameOf(cards[0])}</b>` + (cards.length === 2 ? ` + <b>${nameOf(cards[1])}</b> with 🥢` : '')
-  if (info && info.auto) return `<div class="pick">${took} · <i>time ran out, the AI picked</i></div>`
+  const took = `<b>${look(cards[0])[1]}</b>` + (cards.length === 2 ? ` + <b>${look(cards[1])[1]}</b> with 🥢` : '')
+  if (info && info.auto) return `<div class="pick">${took} · <i>time ran out, AI picked</i></div>`
   if (!info || !info.options) return `<div class="pick">${took}</div>`               // a human
   // what the AI considered (from the database, so keep only well-formed entries)
   const opts = vals(info.options).map(([, o]) => o).filter(o => o && look(o.card) && Number.isFinite(o.p))
   const p = (opts.find(o => o.card === cards[0]) || { p: 0 }).p
   const alts = opts.filter(o => o.card !== cards[0] && o.p >= 0.01).sort((a, b) => b.p - a.p).slice(0, 2)
-    .map(o => `${look(o.card)[1]} ${Math.round(o.p * 100)}%`).join(', ')
-  return `<div class="pick">${took} · ${Math.round(p * 100)}% sure${alts ? ` · <span class="alts">also considered ${alts}</span>` : ''}</div>`
+    .map(o => `<span class="alt"> · ${look(o.card)[1]} ${Math.round(o.p * 100)}%</span>`).join('')
+  // e.g. "Pudding · 77% sure · Tempura 21% · Maki ×3 2%" (chosen card in bold), always one line
+  return `<div class="pick">${took} · ${Math.round(p * 100)}% sure${alts}</div>`
+}
+
+// an AI line that doesn't fit drops its least likely alternatives, so it always stays on one line
+window.addEventListener('resize', () => fitPickLines())
+function fitPickLines() {
+  document.querySelectorAll('.opp .pick').forEach(line => {
+    let alts = line.querySelectorAll('.alt')
+    while (alts.length && line.scrollWidth > line.clientWidth) { alts[alts.length - 1].remove(); alts = line.querySelectorAll('.alt') }
+  })
 }
 
 function whoHTML(p, extra = '', subExtra = '') {
@@ -901,6 +912,7 @@ function renderGame(arrived = false) {
     ${sideHTML(st)}
   </div>`
   document.querySelectorAll('.hand button').forEach(b => b.onclick = () => clickCard(+b.dataset.id))
+  fitPickLines()
   popShown = true
   if (st.over && !endSounded) {                       // game over: a jingle for the winner, a sad one otherwise
     endSounded = true
