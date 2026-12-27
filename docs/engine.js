@@ -339,8 +339,11 @@
       const obs = g.obsFor(me), legal = g.maskFor(me)
       const probs = policyProbs(this.policy, obs, legal)
       const base = { turn: this.turn, round: g.round, pick: this.turn % D.hand_size[n] + 1, hand: g.hands[me].slice() }
-      // your time ran out and a random card was played for you: shown in the review, not counted in your accuracy
-      const auto = thinking[me] && thinking[me].auto ? { label: 'Forced', forced: true, auto: true } : {}
+      // your time ran out and a random card was played for you, or the AI played this seat before you joined:
+      // shown in the review, not counted in your accuracy
+      const t = thinking[me] || {}
+      const auto = t.before ? { label: 'Forced', forced: true, before: true }
+        : t.auto ? { label: 'Forced', forced: true, auto: true } : {}
       this.review.evals.push({ turn: this.turn, round: g.round, lead: g.lead(me) + valueOf(this.value, obs) })
       this.review.moves.push({ ...base, kind: 'card', chosen: mine[0], probs, ...rateMove(probs, mine[0], legal), ...auto })
       if (g.canUseChopsticks(me)) {

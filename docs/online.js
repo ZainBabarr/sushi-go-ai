@@ -176,9 +176,25 @@
       const room = await t.get(`rooms/${code}`)
       if (!room) throw new Error(`No room called ${code}.`)
       if (room.players && room.players[t.uid]) return room           // already in it
-      if (room.status !== 'lobby') throw new Error('That game has already started.')
+      if (room.status === 'playing') return Rooms.takeAISeat(t, code, room, name)
+      if (room.status !== 'lobby') throw new Error('That game has already finished.')
       if (Object.keys(room.players || {}).length >= room.n) throw new Error('That room is full.')
       await t.set(`rooms/${code}/players/${t.uid}`, { name, joined: Date.now() })
+      return room
+    },
+
+    // joining a game already under way: take a seat that started as an AI (never one a player left,
+    // which keeps its owner's uid so they can come back). The AI's earlier picks stay; you carry on from here.
+    async takeAISeat(t, code, room, name) {
+      const seats = room.seats || {}
+      const free = Object.keys(seats).filter(s => seats[s].ai && !seats[s].uid)
+      if (!free.length) throw new Error('That game has already started and every seat is taken.')
+      const seat = free[Math.floor(Math.random() * free.length)]
+      const done = Object.values(room.picks || {}).filter(p => Object.keys(p).length >= room.n).length   // turns played so far
+      await t.update(`rooms/${code}`, { [`seats/${seat}`]: { uid: t.uid, name, ai: false, joinedTurn: done },
+                                        [`players/${t.uid}`]: { name, joined: Date.now() } })
+      const check = await t.get(`rooms/${code}/seats/${seat}`)          // someone else may have grabbed it at the same moment
+      if (!check || check.uid !== t.uid) throw new Error('Someone just took that seat. Try joining again.')
       return room
     },
 

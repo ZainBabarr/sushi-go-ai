@@ -411,11 +411,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=81"></script>
-<script src="engine.js?v=81"></script>
-<script src="firebase-config.js?v=81"></script>
-<script src="online.js?v=81"></script>
-<script src="sound.js?v=81"></script>
+<script src="data.js?v=82"></script>
+<script src="engine.js?v=82"></script>
+<script src="firebase-config.js?v=82"></script>
+<script src="online.js?v=82"></script>
+<script src="sound.js?v=82"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -1138,7 +1138,8 @@ function pickRowHTML(m) {
     const cls = [id === m.chosen ? 'you' : '', id === m.best && !m.forced ? 'ai' : ''].join(' ')
     return cardHTML(id, 'sm', { count: c, cls })
   }).join('')
-  const verdict = m.auto ? 'Time ran out, a random card was played for you'
+  const verdict = m.before ? 'Before you joined (the AI played this seat)'
+    : m.auto ? 'Time ran out, a random card was played for you'
     : m.forced ? 'Only one choice'
     : m.label === 'Best' ? `You played ${nameOf(m.chosen)}, the AI's top pick (${pct(m.chosen)}%)`
     : `You played ${nameOf(m.chosen)} (${pct(m.chosen)}%)<br>AI: <b>${nameOf(m.best)}</b> (${pct(m.best)}%)`
@@ -1367,6 +1368,8 @@ function sync(data) {
     const picks = Object.fromEntries(vals(room.picks?.[t]).map(([s, c]) => [Number(s), c]).filter(([s, c]) => validPick(s, c)))
     if (match.game.done || Object.keys(picks).length < room.n) break
     const thinking = Object.fromEntries(vals(room.thinking?.[t]).map(([s, v]) => [Number(s), v]))
+    const joined = seats[match.mySeat]?.joinedTurn                 // took over an AI seat mid-game
+    if (Number.isInteger(joined) && t < joined) thinking[match.mySeat] = { ...thinking[match.mySeat], before: true }
     if (myPick !== null && !arrived) { flyFrom = captureFly(myPick); oldHand = captureHand(myPick) }
     const before = match.game.played.map(p => p.slice())
     showTurn(match.applyTurn(picks, thinking), before)
