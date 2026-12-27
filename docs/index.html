@@ -155,7 +155,7 @@
   /* your table: status strip, played cards, prompt, hand */
   .mine { flex: 1; min-height: 0; padding: 14px 18px 16px; border-radius: 22px; background: #fff3d6;
           display: grid; grid-template-columns: 170px 1fr 150px; grid-template-rows: auto 1fr; gap: 16px; }
-  .mine .hand { grid-column: 1 / -1; align-self: start; padding-top: 14px; }   /* your hand uses the table's full width */
+  .mine .hand { grid-column: 1 / -1; align-self: end; padding-top: 14px; }     /* your hand: full width, at the bottom of the table */
   .mine .info { display: flex; flex-direction: column; gap: 10px; }
   .mine .info .who { margin-bottom: 4px; }
   .stat { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 12px; }
@@ -319,6 +319,14 @@
   .guide b { font-family: var(--head); font-weight: 600; font-size: 16px; }
   .guide p { font-size: 14px; line-height: 1.45; color: #4a3f5c; }
 
+  @media (max-width: 1280px) {
+    .opps { flex-wrap: wrap; }
+    .opp { flex: 1 1 300px; max-width: none; }
+    .board { gap: 16px; }
+    body { overflow: auto; }
+    .game { height: auto; }                                 /* the page scrolls a little instead of squashing your table */
+    .mine { grid-template-columns: 150px 1fr 130px; min-height: 470px; }
+  }
   @media (max-width: 960px) {
     body { overflow: auto; }
     .menu { grid-template-columns: 1fr; }
@@ -389,11 +397,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=54"></script>
-<script src="engine.js?v=54"></script>
-<script src="firebase-config.js?v=54"></script>
-<script src="online.js?v=54"></script>
-<script src="sound.js?v=54"></script>
+<script src="data.js?v=56"></script>
+<script src="engine.js?v=56"></script>
+<script src="firebase-config.js?v=56"></script>
+<script src="online.js?v=56"></script>
+<script src="sound.js?v=56"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
