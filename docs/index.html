@@ -383,11 +383,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=46"></script>
-<script src="engine.js?v=46"></script>
-<script src="firebase-config.js?v=46"></script>
-<script src="online.js?v=46"></script>
-<script src="sound.js?v=46"></script>
+<script src="data.js?v=47"></script>
+<script src="engine.js?v=47"></script>
+<script src="firebase-config.js?v=47"></script>
+<script src="online.js?v=47"></script>
+<script src="sound.js?v=47"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -775,8 +775,8 @@ function animateHands() {
     document.body.appendChild(copy)
     const to = panelCentre((me + 1) % n)
     const move = to ? `translate(${to.x - (rect.left + rect.width / 2)}px, ${to.y - (rect.top + rect.height / 2)}px) scale(.2)` : 'translateX(-180px)'
-    // stays solid on top while it travels, and only disappears as it reaches the other player
-    copy.animate([{ transform: 'none', opacity: 1 }, { transform: move, opacity: 1, offset: 0.88 }, { transform: move, opacity: 0 }],
+    // stays solid on top the whole way, and fades out quickly right at the end
+    copy.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: 0.92 }, { transform: move, opacity: 0 }],
       { duration: 460, easing: 'ease-in', fill: 'forwards' }).onfinish = () => copy.remove()
   }
   if (newHand) {
@@ -786,7 +786,8 @@ function animateHands() {
       const r = card.getBoundingClientRect()
       const start = from ? `translate(${from.x - (r.left + r.width / 2)}px, ${from.y - (r.top + r.height / 2)}px) scale(.25)` : 'translateX(180px)'
       card.style.position = 'relative'; card.style.zIndex = 80                     // fly in over everything
-      card.animate([{ transform: start, opacity: from ? 1 : 0 }, { transform: 'none', opacity: 1 }],
+      // fades in quickly right at the start (so it doesn't just appear), then slides in solid
+      card.animate([{ transform: start, opacity: 0 }, { opacity: 1, offset: from ? 0.1 : 0.4 }, { transform: 'none', opacity: 1 }],
         { duration: 460, delay: (from ? 300 : 120) + i * 35, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' })
         .onfinish = () => { card.style.zIndex = '' }                                 // back to normal once it lands
     })
