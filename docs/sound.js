@@ -4,18 +4,23 @@
 //   SushiSound.play('pass')   hands passed
 //   SushiSound.play('round')  round over       SushiSound.play('win') / ('lose')  game over
 //   SushiSound.play('tick')   online timer, last seconds
-// One button mutes everything (remembered in this browser). Browsers only allow sound after
-// the first click, so nothing plays until then.
+// One volume slider controls everything (remembered in this browser). The effects are mixed
+// quieter than the music. Browsers only allow sound after the first click, so nothing plays until then.
 ;(function () {
-  let ctx = null
-  let muted = localStorage.getItem('sg_muted') === '1'
-  const VOLUME = 0.22
+  let ctx = null, master = null
+  // overall volume 0-1 (0 = off). Older versions saved a mute switch instead.
+  let volume = localStorage.getItem('sg_volume') !== null ? Number(localStorage.getItem('sg_volume'))
+    : localStorage.getItem('sg_muted') === '1' ? 0 : 0.7
+  const VOLUME = 0.05                               // effects: kept below the music
 
   function audio() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext
       if (!AC) return null
       ctx = new AC()
+      master = ctx.createGain()                     // every sound goes through this (the volume slider)
+      master.gain.value = volume
+      master.connect(ctx.destination)
     }
     if (ctx.state === 'suspended') ctx.resume()
     return ctx
@@ -32,7 +37,7 @@
     amp.gain.setValueAtTime(0.0001, t)
     amp.gain.exponentialRampToValueAtTime(VOLUME * gain, t + 0.01)
     amp.gain.exponentialRampToValueAtTime(0.0001, t + length)
-    osc.connect(amp).connect(a.destination)
+    osc.connect(amp).connect(master)
     osc.start(t); osc.stop(t + length + 0.02)
   }
 
@@ -51,7 +56,7 @@
     amp.gain.setValueAtTime(0.0001, t)
     amp.gain.exponentialRampToValueAtTime(VOLUME * gain, t + length * 0.15)
     amp.gain.exponentialRampToValueAtTime(0.0001, t + length)
-    src.connect(filter).connect(amp).connect(a.destination)
+    src.connect(filter).connect(amp).connect(master)
     src.start(t); src.stop(t + length + 0.02)
   }
 
@@ -90,7 +95,7 @@
     const echo = a.createDelay(1), feedback = a.createGain(), echoOut = a.createGain()
     echo.delayTime.value = BEAT * 0.75; feedback.gain.value = 0.3; echoOut.gain.value = 0.3
     echo.connect(feedback).connect(echo); echo.connect(echoOut).connect(soft)
-    soft.connect(gain).connect(a.destination)
+    soft.connect(gain).connect(master)
     gain.gain.setValueAtTime(0.0001, a.currentTime)
     gain.gain.exponentialRampToValueAtTime(MUSIC_VOLUME, a.currentTime + 2.5)   // fade in
     music = { gain, out: soft, echo, next: a.currentTime + 0.1, bar: 0 }
@@ -169,15 +174,15 @@
   }
 
   window.SushiSound = {
-    play(name) { if (!muted && SOUNDS[name]) try { SOUNDS[name]() } catch (e) { /* no sound is fine */ } },
-    get muted() { return muted },
-    toggle() {
-      muted = !muted
-      localStorage.setItem('sg_muted', muted ? '1' : '0')
-      muted ? stopMusic() : startMusic()
-      return muted
+    play(name) { if (volume > 0 && SOUNDS[name]) try { SOUNDS[name]() } catch (e) { /* no sound is fine */ } },
+    get volume() { return volume },
+    setVolume(v) {
+      volume = Math.max(0, Math.min(1, v))
+      localStorage.setItem('sg_volume', String(volume))
+      if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.05)
+      volume > 0 ? startMusic() : stopMusic()        // no music running at all when it's off
     },
   }
   // browsers only allow sound after a click: start the music on the first one
-  document.addEventListener('pointerdown', () => { if (!muted) startMusic() }, { once: true })
+  document.addEventListener('pointerdown', () => { if (volume > 0) startMusic() }, { once: true })
 })()
