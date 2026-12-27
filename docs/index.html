@@ -387,11 +387,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=43"></script>
-<script src="engine.js?v=43"></script>
-<script src="firebase-config.js?v=43"></script>
-<script src="online.js?v=43"></script>
-<script src="sound.js?v=43"></script>
+<script src="data.js?v=44"></script>
+<script src="engine.js?v=44"></script>
+<script src="firebase-config.js?v=44"></script>
+<script src="online.js?v=44"></script>
+<script src="sound.js?v=44"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -653,6 +653,7 @@ function renderMenu() {
 }
 
 function backToMenu() {
+  hideRoundSummary()
   if (unsubscribe) unsubscribe()
   unsubscribe = null; roomCode = null; room = null; myPick = null
   history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('local') ? '?local=1' : ''))
@@ -697,8 +698,8 @@ function hideRoundSummary() {
   setTimeout(() => box.remove(), 300)
 }
 
-// any button press (a card, New game, Menu, Card guide…) closes the popup too
-document.addEventListener('click', e => { if (e.target.closest('button')) hideRoundSummary() }, true)
+// any button press (a card, New game, Card guide…) or the logo closes the popup too
+document.addEventListener('click', e => { if (e.target.closest('button, .logo')) hideRoundSummary() }, true)
 
 function clickCard(id) {
   const g = match.game, me = match.mySeat
