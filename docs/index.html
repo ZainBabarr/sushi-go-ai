@@ -91,12 +91,12 @@
   .mode:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
   .mode:active, .menu[data-tab="friends"] .mode.friends { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
   .pane { display: none; flex-direction: column; gap: 8px; border-top: 2px dashed var(--line); padding-top: 10px; margin-top: 2px; }
-  .pane .line .btn { white-space: nowrap; flex: none; }
+  .pane .line .btn { white-space: nowrap; flex: none; width: 215px; }   /* Create and Join line up */
   .pane .error:empty { display: none; }
-  @media (max-width: 600px) { #create .wide { display: none; } }
+  @media (max-width: 600px) { #create .wide { display: none; } .pane .line .btn { width: 130px; } }
   .menu[data-tab="friends"] [data-pane="friends"] { display: flex; }
   .menu p { margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
-  .menu .label { font-family: var(--head); font-weight: 600; font-size: 15px; }
+  .menu .label { font-family: var(--head); font-weight: 600; font-size: 15px; text-align: center; }
   .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
   .or::before, .or::after { content: ''; flex: 1; height: 2px; background: var(--line); }
   .counts { display: flex; gap: 8px; }
@@ -408,11 +408,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=67"></script>
-<script src="engine.js?v=67"></script>
-<script src="firebase-config.js?v=67"></script>
-<script src="online.js?v=67"></script>
-<script src="sound.js?v=67"></script>
+<script src="data.js?v=68"></script>
+<script src="engine.js?v=68"></script>
+<script src="firebase-config.js?v=68"></script>
+<script src="online.js?v=68"></script>
+<script src="sound.js?v=68"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
