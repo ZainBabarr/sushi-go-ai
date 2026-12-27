@@ -154,7 +154,8 @@
 
   /* your table: status strip, played cards, prompt, hand */
   .mine { flex: 1; min-height: 0; padding: 14px 18px 16px; border-radius: 22px; background: #fff3d6;
-          display: grid; grid-template-columns: 170px 1fr 150px; gap: 16px; }
+          display: grid; grid-template-columns: 170px 1fr 150px; grid-template-rows: auto 1fr; gap: 16px; }
+  .mine .hand { grid-column: 1 / -1; align-self: start; padding-top: 14px; }   /* your hand uses the table's full width */
   .mine .info { display: flex; flex-direction: column; gap: 10px; }
   .mine .info .who { margin-bottom: 4px; }
   .stat { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 12px; }
@@ -328,8 +329,10 @@
     .card.lg .ico { width: 46px; height: 46px; font-size: 26px; }
     .card.lg .n { font-size: 14px; } .card.lg .r { font-size: 11px; }
     .stage-body { grid-template-columns: 1fr; }
-    .mine { grid-template-columns: 1fr; }
-    .mine .info { flex-direction: row; flex-wrap: wrap; }
+    .mine { grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; }   /* you + stats | round points, then the table, then the hand */
+    .mine .info { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .roundpts { grid-column: 2; grid-row: 1; }
+    .mine .centre { grid-column: 1 / -1; }
     .card.md { width: 64px; height: 82px; } .card.md .ico { width: 38px; height: 38px; font-size: 21px; } .card.md .n { font-size: 11px; }
     header { height: 52px; padding: 0 10px; gap: 8px; }                   /* logo and buttons on one line */
     .logo { font-size: 19px; white-space: nowrap; -webkit-text-stroke-width: 1.5px; }
@@ -363,7 +366,7 @@
     .card.md .n { font-size: 10px; margin-top: 3px; }
     .prompt { gap: 8px; text-align: center; font-size: 14px; margin-top: 6px; }
     .prompt .chop-hint, .prompt .muted { flex-basis: 100%; }
-    .hand { gap: 8px; padding-top: 20px; }
+    .hand, .mine .hand { gap: 8px; padding-top: 12px; }
     .card.lg { width: 72px; height: 100px; padding-top: 8px; border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
     .card.lg .ico { width: 42px; height: 42px; font-size: 23px; }
     .card.lg .n { font-size: 12.5px; margin-top: 5px; }
@@ -386,11 +389,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=52"></script>
-<script src="engine.js?v=52"></script>
-<script src="firebase-config.js?v=52"></script>
-<script src="online.js?v=52"></script>
-<script src="sound.js?v=52"></script>
+<script src="data.js?v=54"></script>
+<script src="engine.js?v=54"></script>
+<script src="firebase-config.js?v=54"></script>
+<script src="online.js?v=54"></script>
+<script src="sound.js?v=54"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -877,10 +880,10 @@ function tableHTML(st) {
         ${status}
         ${playedRow(me.played, 'md', { id: 'myrow' })}
         <div class="prompt">${promptHTML(st)}</div>
-        <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
       </div>
       <div class="roundpts"><div class="label">This round</div><div class="num">${me.live ?? me.round_points}</div><div class="label">points</div>
         <div class="tot">Total <b>${me.score}</b></div></div>
+      <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
     </section>`
 }
 
