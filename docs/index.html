@@ -107,7 +107,9 @@
   .game { height: calc(100% - 58px); display: grid; grid-template-columns: 1fr 280px; gap: 14px; padding: 0 16px 14px; }
   .board { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
   .opps { display: flex; gap: 12px; justify-content: center; flex: none; }
-  .opp { flex: 1; max-width: 560px; min-width: 0; padding: 10px 12px; border-radius: 18px; }
+  .opp { flex: 1; max-width: 560px; min-width: 0; padding: 10px 12px; border-radius: 18px; position: relative; }
+  /* "gets your hand" / "left" sit on the panel's top edge, so they never push anything around */
+  .opp-tags { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2; }
   .who { display: flex; align-items: center; gap: 10px; }
   .avatar { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; flex: none;
             font-family: var(--head); font-weight: 700; font-size: 18px; background: var(--yellow); }
@@ -383,11 +385,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=50"></script>
-<script src="engine.js?v=50"></script>
-<script src="firebase-config.js?v=50"></script>
-<script src="online.js?v=50"></script>
-<script src="sound.js?v=50"></script>
+<script src="data.js?v=51"></script>
+<script src="engine.js?v=51"></script>
+<script src="firebase-config.js?v=51"></script>
+<script src="online.js?v=51"></script>
+<script src="sound.js?v=51"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -539,7 +541,8 @@ function oppHTML(p, getsMyHand) {
   const left = mode === 'online' && leftSeats().includes(p.seat)
   const tags = (getsMyHand ? '<span class="tagpill">gets your hand</span>' : '') + (left ? '<span class="tagpill" style="background:var(--red)">left</span>' : '')
   return `<section class="panel opp" data-seat="${p.seat}">
-    ${whoHTML(p, '', tags)}
+    ${tags ? `<div class="opp-tags">${tags}</div>` : ''}
+    ${whoHTML(p)}
     ${playedRow(p.played, 'sm', { pop: popShown ? [] : lastNew[p.seat] || [] })}
     ${pickLine(p.seat)}
   </section>`
