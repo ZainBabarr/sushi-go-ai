@@ -56,7 +56,16 @@
   header { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
   .logo { font-family: var(--head); font-weight: 700; font-size: 28px; color: #fff; letter-spacing: .5px; cursor: pointer;
           -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); user-select: none; }
-  .logo span { color: var(--yellow); }
+  .logo .go { color: var(--yellow); }
+  .logo { display: flex; align-items: center; }
+  .logo.locked { cursor: default; }
+  .logo .home-hint { font-family: var(--body); font-weight: 800; font-size: 13px; color: var(--ink); -webkit-text-stroke: 0; text-shadow: none;
+                     background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 1px 10px; margin-left: 12px;
+                     opacity: 0; transform: translateX(-6px); transition: opacity .15s, transform .15s; letter-spacing: 0; }
+  .logo:hover .home-hint { opacity: 1; transform: none; }
+  .logo.locked .home-hint { display: none; }
+  @media (hover: none) { .logo .home-hint { opacity: 1; transform: none; } }   /* phones can't hover: always show it */
+
   header .btns { display: flex; gap: 10px; }
 
   /* ---------- title screen ---------- */
@@ -381,15 +390,17 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=36"></script>
-<script src="engine.js?v=36"></script>
-<script src="firebase-config.js?v=36"></script>
-<script src="online.js?v=36"></script>
+<script src="data.js?v=37"></script>
+<script src="engine.js?v=37"></script>
+<script src="firebase-config.js?v=37"></script>
+<script src="online.js?v=37"></script>
+<script src="sound.js?v=37"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
 //   online.js  rooms in Firebase (or browser storage with ?local=1)
 //   data.js    the trained networks, exported by sushigo/export_web.py
+//   sound.js   little sound effects (made in the browser, no audio files)
 //
 // Sections below, in order:
 //   card looks · helpers · app state · small pieces · title screen · solo game
@@ -474,6 +485,8 @@ let recorded = false               // this game's human-vs-AI result has been sa
 let lastTurn = null                // { picks, thinking } of the last turn
 let lastNew = {}                   // seat -> table slots that got a card last turn
 let popShown = false               // opponents' new cards only pop in once
+let endSounded = false             // the win/lose sound already played for this game
+let tickedSec = null               // online timer: last second we ticked for
 let flyFrom = []                   // where your played cards sat in your hand (they slide from there)
 let oldHand = null                 // a copy of your previous hand, slid out to the left when the new one arrives
 let newHand = null                 // 'pass' = a hand came from the player before you, 'deal' = a fresh deal
@@ -544,10 +557,15 @@ function canLeave() {
   if (!match || !mode.startsWith('online')) return true
   return match.game.done || Object.keys(match.humans).length <= 1
 }
-const menuButton = () => canLeave() ? '<button class="btn white small" onclick="backToMenu()">Menu</button>' : ''
+// sound on/off (remembered in this browser)
+const muteButton = (cls = '') => `<button class="btn white small ${cls}" onclick="this.textContent = SushiSound.toggle() ? '🔇' : '🔊'"
+  title="Sound on/off">${SushiSound.muted ? '🔇' : '🔊'}</button>`
 
+// the logo is the way back to the menu (it says so on hover); it's locked in online games with people
 function header(buttons) {
-  return `<header><div class="logo" onclick="if (canLeave()) backToMenu()">Sushi <span>Go!</span> AI</div><div class="btns">${buttons}
+  const home = canLeave()
+  return `<header><div class="logo${home ? '' : ' locked'}" ${home ? 'onclick="backToMenu()" title="Back to the menu"' : ''}><span>Sushi <span class="go">Go!</span> AI</span>
+    <span class="home-hint">← Menu</span></div><div class="btns">${buttons}${muteButton()}
     <button class="btn white small" onclick="toggleGuide()">Card guide</button></div></header>`
 }
 
@@ -596,7 +614,7 @@ function renderMenu() {
         ${online}
       </section>
     </div>
-    <div class="foot"><button class="btn white small" onclick="toggleGuide()">How to play</button><br><br>
+    <div class="foot"><button class="btn white small" onclick="toggleGuide()">How to play</button> ${muteButton()}<br><br>
       Sushi Go! is a game by Phil Walker-Harding, published by Gamewright. Not affiliated.</div>
   </div>`
   $('start').onclick = startLocal
@@ -620,7 +638,7 @@ function backToMenu() {
 
 // ---------------------------------------------------------------- solo game
 function startLocal() {
-  match = new SushiGo.Match({ n: players }); mode = 'local'; newHand = 'deal'
+  match = new SushiGo.Match({ n: players }); mode = 'local'; newHand = 'deal'; endSounded = false
   lastTurn = null; lastNew = {}; recorded = false; sel = null; flyFrom = []
   renderGame(true)
 }
@@ -635,6 +653,7 @@ function captureFly(cards) {
 
 function submit(cards) {
   sel = null
+  SushiSound.play('card')
   if (mode === 'online') return playOnline(cards)
   if (busy || match.game.done) return
   busy = true
@@ -661,7 +680,7 @@ document.addEventListener('click', e => { if (e.target.closest('button')) hideRo
 function clickCard(id) {
   const g = match.game, me = match.mySeat
   if (!g.canUseChopsticks(me)) return submit([id])
-  if (sel === null) { sel = id; return renderGame() }               // ask: second card?
+  if (sel === null) { sel = id; SushiSound.play('pick'); return renderGame() }   // ask: second card?
   if (id === sel && g.hands[me][id] < 2) return
   submit([sel, id])
 }
@@ -752,6 +771,7 @@ function panelCentre(seat) {
 // and the new one flies in from the player who passed it to you (a fresh deal slides in from the right)
 function animateHands() {
   const n = match.n, me = match.mySeat
+  if (oldHand || newHand) SushiSound.play('pass')
   if (oldHand) {
     const { copy, rect } = oldHand
     oldHand = null
@@ -866,7 +886,7 @@ function renderGame(arrived = false) {
   const order = Array.from({ length: n - 1 }, (_, k) => (st.you + k + 1) % n)   // the seats after you, in passing order
   const buttons = mode === 'online' ? '' : '<button class="btn small" onclick="startLocal()">New game</button>'
   const main = st.over ? finalHTML(st) : tableHTML(st)
-  $('app').innerHTML = header(buttons + menuButton()) + `<div class="game">
+  $('app').innerHTML = header(buttons) + `<div class="game">
     <div class="board">
       <div class="opps">${order.map((seat, i) => oppHTML(st.players[seat], i === 0)).join('')}</div>
       ${main}
@@ -875,6 +895,10 @@ function renderGame(arrived = false) {
   </div>`
   document.querySelectorAll('.hand button').forEach(b => b.onclick = () => clickCard(+b.dataset.id))
   popShown = true
+  if (st.over && !endSounded) {                       // game over: a jingle for the winner, a sad one otherwise
+    endSounded = true
+    SushiSound.play(st.winner === 'You' ? 'win' : st.winner === 'draw' ? 'round' : 'lose')
+  }
   if (arrived && !st.over) {
     if (flyFrom.length) animateFly()
     animateHands()
@@ -892,6 +916,7 @@ function showRoundSummary(res) {
     const p = st.players[x.seat]
     return `<div class="gain${p.is_you ? ' me' : ''}">${esc(p.is_you ? 'You' : p.name)} <b>${signed(x.total)}</b><small>cards ${x.own} · maki ${x.maki}</small></div>`
   }).join('')
+  SushiSound.play('round')
   const box = document.createElement('div')
   box.className = 'toast panel'
   box.innerHTML = `<h2>Round ${res.round} done</h2><div class="gains">${gains}</div>
@@ -989,7 +1014,7 @@ function renderReview() {
   }).join('')
 
   const back = mode === 'online-review' ? 'backToMenu()' : 'startLocal()'
-  $('app').innerHTML = header(menuButton()) + `<div class="review">
+  $('app').innerHTML = header('') + `<div class="review">
     <aside class="side">
       <section class="panel acc"><div class="label">Your accuracy</div><div class="big" style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</div><div class="tags">${tags}</div></section>
       <section class="panel tips">Accuracy is how close your picks were to the trained AI's favourite move (100% = always its top choice).
@@ -1057,7 +1082,7 @@ async function joinRoom(code) {
 }
 
 function openRoom(code) {
-  roomCode = code; match = null; myPick = null; recorded = false; sel = null; lastTurn = null; lastNew = {}; mode = 'lobby'
+  roomCode = code; match = null; myPick = null; recorded = false; endSounded = false; sel = null; lastTurn = null; lastNew = {}; mode = 'lobby'
   const params = new URLSearchParams(location.search); params.set('room', code)
   history.replaceState(null, '', `${location.pathname}?${params}`)
   if (unsubscribe) unsubscribe()
@@ -1178,7 +1203,7 @@ function sync(data) {
   const seats = Object.fromEntries(vals(room.seats).map(([s, v]) => [Number(s), v]))
   if (match && room.seed !== matchSeed) {             // a rematch started: begin the new game from scratch
     match = null; myPick = null; sel = null; lastTurn = null; lastNew = {}; flyFrom = []
-    turnStart = {}; autoSent = {}; recorded = false; mode = 'online'
+    turnStart = {}; autoSent = {}; recorded = false; endSounded = false; mode = 'online'
   }
   if (!match) {
     const mySeat = Object.keys(seats).map(Number).find(s => seats[s].uid === net.uid)
@@ -1252,6 +1277,8 @@ setInterval(() => {
   enforceTimeout()
   const sec = secondsLeft(), el = $('timer')
   if (el && sec !== null) { el.textContent = `⏱ ${sec}s`; el.classList.toggle('gold', sec <= 5) }
+  // tick in the last 5 seconds if you still haven't picked
+  if (sec !== null && sec > 0 && sec <= 5 && myPick === null && sec !== tickedSec) { tickedSec = sec; SushiSound.play('tick') }
   // redraw only when something visible changes: time ran out, someone left, the timer appeared
   const key = [match.turn, sec === null, sec === 0, leftSeats().join()].join('|')
   if (key !== lastTick) { lastTick = key; renderGame() }
