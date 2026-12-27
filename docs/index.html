@@ -90,7 +90,10 @@
   .mode.friends { background: var(--teal); color: #fff; }
   .mode:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
   .mode:active, .menu[data-tab="friends"] .mode.friends { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
-  .pane { display: none; flex-direction: column; gap: 12px; border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 4px; }
+  .pane { display: none; flex-direction: column; gap: 8px; border-top: 2px dashed var(--line); padding-top: 10px; margin-top: 2px; }
+  .pane .line .btn { white-space: nowrap; flex: none; }
+  .pane .error:empty { display: none; }
+  @media (max-width: 600px) { #create .wide { display: none; } }
   .menu[data-tab="friends"] [data-pane="friends"] { display: flex; }
   .menu p { margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
   .menu .label { font-family: var(--head); font-weight: 600; font-size: 15px; }
@@ -405,11 +408,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=65"></script>
-<script src="engine.js?v=65"></script>
-<script src="firebase-config.js?v=65"></script>
-<script src="online.js?v=65"></script>
-<script src="sound.js?v=65"></script>
+<script src="data.js?v=67"></script>
+<script src="engine.js?v=67"></script>
+<script src="firebase-config.js?v=67"></script>
+<script src="online.js?v=67"></script>
+<script src="sound.js?v=67"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -617,6 +620,8 @@ function toggleGuide(open = !$('guide').classList.contains('open')) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('guide').classList.contains('open')) toggleGuide(false) })
 
 // ---------------------------------------------------------------- title screen
+// "Create a 4-player room" (just "Create room" on phones, so the name box keeps its space)
+const createLabel = () => `Create <span class="wide">a ${players}-player </span>room`
 let menuTab = 'ai'                                        // which side of the menu is showing
 function renderMenu() {
   mode = 'menu'; match = null; lastTurn = null; lastNew = {}; sel = null
@@ -627,9 +632,8 @@ function renderMenu() {
   const counts = [2, 3, 4, 5].filter(n => SushiGo.players.includes(n))
     .map(n => `<button class="count${n === players ? ' on' : ''}" data-n="${n}">${n}<small>players</small></button>`).join('')
   const online = net ? `
-      <input class="field" id="name" placeholder="Your name" maxlength="16" value="${esc(myName)}">
-      <button class="btn teal big" id="create">Create a ${players}-player room</button>
-      <div class="or">or join one</div>
+      <div class="line"><input class="field" id="name" placeholder="Your name" maxlength="16" value="${esc(myName)}">
+        <button class="btn teal" id="create">${createLabel()}</button></div>
       <div class="line"><input class="field" id="code" placeholder="Room code" maxlength="4" value="${esc(joinCode)}" style="text-transform:uppercase;letter-spacing:3px">
         <button class="btn" id="join">Join</button></div>
       <div class="error" id="err"></div>`
@@ -639,14 +643,14 @@ function renderMenu() {
     <p class="tagline">The card-drafting game, against reinforcement-learning AIs.</p>
     <div class="belt"><div class="track">${belt}</div></div>
     <section class="panel menu" data-tab="${menuTab}">
-      <div class="label">How many players?</div>
+      <div class="label">Number of players</div>
       <div class="counts">${counts}</div>
       <div class="modes">
         <button class="mode ai" id="start">🍣 Play vs AI<small>Every other seat is a trained AI</small></button>
         <button class="mode friends" id="friends">🎎 Play with friends<small>Make a room and share the code</small></button>
       </div>
       <div class="pane" data-pane="friends">
-        <p>Empty seats are filled with AIs. Joining a friend's room? Their room decides the number of players.</p>
+        <p>Empty seats are filled with AIs. Joining uses your friend's room size.</p>
         ${online}
       </div>
     </section>
@@ -662,7 +666,7 @@ function renderMenu() {
   document.querySelectorAll('.count').forEach(b => b.onclick = () => {
     players = +b.dataset.n
     document.querySelectorAll('.count').forEach(x => x.classList.toggle('on', x === b))
-    if ($('create')) $('create').textContent = `Create a ${players}-player room`
+    if ($('create')) $('create').innerHTML = createLabel()
   })
   if (net) {
     $('create').onclick = () => createRoom()
