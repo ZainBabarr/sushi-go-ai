@@ -100,9 +100,8 @@
   .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
   .or::before, .or::after { content: ''; flex: 1; height: 2px; background: var(--line); }
   .counts { display: flex; gap: 8px; }
-  .count { flex: 1; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 8px 0 6px; cursor: pointer;
+  .count { flex: 1; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 10px 0; cursor: pointer;
            font-weight: 600; font-size: 20px; line-height: 1; }
-  .count small { display: block; font-family: var(--body); font-size: 11px; color: var(--muted); margin-top: 3px; }
   .count.on { background: var(--yellow); box-shadow: 0 3px 0 var(--ink); transform: translateY(-2px); }
   input.field { font: inherit; font-size: 16px; padding: 9px 14px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); width: 100%; min-width: 0; }
   .line { display: flex; gap: 8px; align-items: center; }
@@ -408,11 +407,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=70"></script>
-<script src="engine.js?v=70"></script>
-<script src="firebase-config.js?v=70"></script>
-<script src="online.js?v=70"></script>
-<script src="sound.js?v=70"></script>
+<script src="data.js?v=71"></script>
+<script src="engine.js?v=71"></script>
+<script src="firebase-config.js?v=71"></script>
+<script src="online.js?v=71"></script>
+<script src="sound.js?v=71"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -630,7 +629,7 @@ function renderMenu() {
   const belt = BELT.concat(BELT, BELT, BELT, BELT, BELT)   // two identical halves, wide enough for big screens
    .map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
   const counts = [2, 3, 4, 5].filter(n => SushiGo.players.includes(n))
-    .map(n => `<button class="count${n === players ? ' on' : ''}" data-n="${n}">${n}<small>players</small></button>`).join('')
+    .map(n => `<button class="count${n === players ? ' on' : ''}" data-n="${n}">${n}</button>`).join('')
   const online = net ? `
       <div class="line"><input class="field" id="name" placeholder="Your name" maxlength="16" value="${esc(myName)}">
         <button class="btn teal" id="create">${createLabel()}</button></div>
