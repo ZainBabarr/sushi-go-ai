@@ -341,6 +341,7 @@
   @media (max-width: 600px) {
     .game { padding: 0 10px 10px; gap: 10px; }
     .board .mine { order: -1; }                         /* your table first, everything else below */
+    .board { gap: 20px; }                               /* room for the "gets your hand" label between cards */
     .mine { grid-template-columns: 1fr auto; gap: 10px; padding: 12px; }
     .mine .info { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
     .mine .info .who { margin: 0 4px 0 0; }
@@ -385,11 +386,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=51"></script>
-<script src="engine.js?v=51"></script>
-<script src="firebase-config.js?v=51"></script>
-<script src="online.js?v=51"></script>
-<script src="sound.js?v=51"></script>
+<script src="data.js?v=52"></script>
+<script src="engine.js?v=52"></script>
+<script src="firebase-config.js?v=52"></script>
+<script src="online.js?v=52"></script>
+<script src="sound.js?v=52"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
