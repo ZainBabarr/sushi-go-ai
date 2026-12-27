@@ -75,8 +75,8 @@
   }
 
   // ---------------- background music: light, happy lo-fi loop ----------------
-  // C - G - Am - F at about 86 beats a minute: soft chords, plucks on the off-beats, a bouncy bass,
-  // a quiet shaker and the odd playful note on top (random, so it doesn't repeat exactly).
+  // C - G - Am - F at about 86 beats a minute: soft chords, plucks on the off-beats, a bouncy bass
+  // and the odd playful note on top (random, so it doesn't repeat exactly).
   const MUSIC_VOLUME = 0.08
   const BEAT = 0.7, BAR = BEAT * 4
   const note = n => 440 * Math.pow(2, (n - 69) / 12)   // MIDI note number -> frequency
@@ -127,30 +127,15 @@
     osc.start(t); osc.stop(t + length + 0.05)
   }
 
-  // a short plucked note (quick start, quick fade)
+  // a short plucked note (soft start so it doesn't click, then a quick fade)
   function pluck(freq, t, length, level, type = 'triangle', into = music.out) {
     const osc = ctx.createOscillator(), amp = ctx.createGain()
     osc.type = type; osc.frequency.value = freq
     amp.gain.setValueAtTime(0.0001, t)
-    amp.gain.exponentialRampToValueAtTime(level, t + 0.01)
+    amp.gain.exponentialRampToValueAtTime(level, t + (freq < 200 ? 0.04 : 0.02))   // low notes need a gentler start
     amp.gain.exponentialRampToValueAtTime(0.0001, t + length)
     osc.connect(amp).connect(into)
     osc.start(t); osc.stop(t + length + 0.05)
-  }
-
-  // a very quiet shaker tick (high noise, skips the softening filter)
-  let shaker = null
-  function shake(t, level) {
-    if (!shaker) {
-      shaker = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.05), ctx.sampleRate)
-      const d = shaker.getChannelData(0)
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    }
-    const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), amp = ctx.createGain()
-    src.buffer = shaker; hp.type = 'highpass'; hp.frequency.value = 6000
-    amp.gain.setValueAtTime(level, t); amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.045)
-    src.connect(hp).connect(amp).connect(music.gain)
-    src.start(t); src.stop(t + 0.05)
   }
 
   // keep about two seconds of music scheduled ahead
@@ -163,7 +148,6 @@
       pluck(note(root), t, BEAT * 1.6, 0.3, 'sine')                                  // bass: root…
       pluck(note(root + 7), t + 2 * BEAT, BEAT * 1.2, 0.22, 'sine')                  // …and fifth
       pluck(note(root + 12), t + 3.5 * BEAT, BEAT * 0.5, 0.14, 'sine')               // little pickup
-      for (let e = 0; e < 8; e++) shake(t + e * BEAT / 2, e % 2 ? 0.05 : 0.025)      // shaker on the 8ths
       for (let e = 0; e < 8; e++) {                                                  // playful notes on top
         if (Math.random() < 0.28) {
           const n = MELODY[Math.floor(Math.random() * MELODY.length)]
