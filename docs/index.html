@@ -407,11 +407,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=73"></script>
-<script src="engine.js?v=73"></script>
-<script src="firebase-config.js?v=73"></script>
-<script src="online.js?v=73"></script>
-<script src="sound.js?v=73"></script>
+<script src="data.js?v=74"></script>
+<script src="engine.js?v=74"></script>
+<script src="firebase-config.js?v=74"></script>
+<script src="online.js?v=74"></script>
+<script src="sound.js?v=74"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -545,7 +545,7 @@ function pickLine(seat) {
   if (!lastTurn || lastTurn.picks[seat] === undefined) return '<div class="pick"></div>'
   const cards = picksOf(seat), info = lastTurn.thinking[seat]
   const took = `<b>${look(cards[0])[1]}</b>` + (cards.length === 2 ? ` + <b>${look(cards[1])[1]}</b> with 🥢` : '')
-  if (info && info.auto) return `<div class="pick">${took} · <i>time ran out, AI picked</i></div>`
+  if (info && info.auto) return `<div class="pick">${took} · <i>time ran out, random card</i></div>`
   if (!info || !info.options) return `<div class="pick">${took}</div>`               // a human
   // what the AI considered (from the database, so keep only well-formed entries)
   const opts = vals(info.options).map(([, o]) => o).filter(o => o && look(o.card) && Number.isFinite(o.p))
@@ -1115,7 +1115,7 @@ function pickRowHTML(m) {
     const cls = [id === m.chosen ? 'you' : '', id === m.best && !m.forced ? 'ai' : ''].join(' ')
     return cardHTML(id, 'sm', { count: c, cls })
   }).join('')
-  const verdict = m.auto ? 'Time ran out, the AI picked for you'
+  const verdict = m.auto ? 'Time ran out, a random card was played for you'
     : m.forced ? 'Only one choice'
     : m.label === 'Best' ? `You played ${nameOf(m.chosen)}, the AI's top pick (${pct(m.chosen)}%)`
     : `You played ${nameOf(m.chosen)} (${pct(m.chosen)}%)<br>AI: <b>${nameOf(m.best)}</b> (${pct(m.best)}%)`
@@ -1223,7 +1223,7 @@ function waitingHTML() {
   const names = waiting.map(s => esc(match.seatName(s))).join(', ')
   const mine = SushiGo.asCards(myPick)
   const auto = room?.thinking?.[match.turn]?.[match.mySeat]?.auto
-  return `<span class="muted">${auto ? 'Time ran out, the AI picked' : 'You picked'} <b>${mine.map(nameOf).join(' + ')}</b>.
+  return `<span class="muted">${auto ? 'Time ran out, a random card was played:' : 'You picked'} <b>${mine.map(nameOf).join(' + ')}</b>.
     ${waiting.length ? `Waiting for ${names}…` : 'Revealing…'}</span>${waiting.length ? timerHTML() : ''}`
 }
 
@@ -1235,7 +1235,13 @@ function rematch() {
   SushiOnline.Rooms.rematch(net, roomCode, room)
 }
 
-// the acting host picks for anyone whose 25 seconds ran out (only for that turn)
+// the acting host plays a random card for anyone whose 25 seconds ran out (only for that turn)
+// one card drawn at random from a hand (counts per card type), each copy equally likely
+function randomCard(hand) {
+  let r = Math.floor(Math.random() * hand.reduce((a, c) => a + c, 0))
+  return hand.findIndex(c => (r -= c) < 0)
+}
+
 function enforceTimeout() {
   const t = match.turn, start = turnStart[t]
   if (!isHost() || match.game.done || !start || autoSent[t]) return
@@ -1244,8 +1250,9 @@ function enforceTimeout() {
   const late = Object.keys(match.humans).map(Number).filter(s => picks[s] === undefined)
   if (!late.length) return
   autoSent[t] = true
+  // a random card from their hand, not the AI's best move, so waiting out the clock never helps
   const out = {}, thinking = {}
-  late.forEach(s => { const ai = match.aiPick(s); out[s] = ai.cards; thinking[s] = { options: ai.thinking, chop: ai.chop || null, auto: true } })
+  late.forEach(s => { out[s] = [randomCard(match.game.hands[s])]; thinking[s] = { options: [], chop: null, auto: true } })
   SushiOnline.Rooms.fillAI(net, roomCode, t, out, thinking)
 }
 
@@ -1312,7 +1319,7 @@ function sync(data) {
   // the 25-second timer starts when the first pick of this turn arrives
   const now = Object.fromEntries(vals(room.picks?.[match.turn]).filter(([s, c]) => validPick(Number(s), c)))
   if (Object.keys(now).length && !turnStart[match.turn]) turnStart[match.turn] = Date.now()
-  // if the AI already picked for you (time ran out, or it played while you were away), show that
+  // if a card was already played for you (time ran out, or the AI played while you were away), show that
   if (myPick === null && now[match.mySeat] !== undefined && !match.game.done) myPick = now[match.mySeat]
 
   // the host's browser picks for the AI seats once every human has picked
