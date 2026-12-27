@@ -207,9 +207,7 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
-  .notice { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 1001; background: var(--ink); color: #fff;
-            padding: 9px 16px; border-radius: 14px; font-size: 14px; text-align: center; max-width: 92vw; transition: opacity .5s; pointer-events: none; }
-  .notice b { color: var(--yellow); }
+  .toast.notice { padding: 12px 20px; font-size: 15px; z-index: 1001; }
   .toast { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 1000;   /* always above flying cards */ padding: 18px 24px 20px;
            text-align: center; width: max-content; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
   .toast.out { opacity: 0; transition-duration: .3s; pointer-events: none; }
@@ -409,11 +407,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=77"></script>
-<script src="engine.js?v=77"></script>
-<script src="firebase-config.js?v=77"></script>
-<script src="online.js?v=77"></script>
-<script src="sound.js?v=77"></script>
+<script src="data.js?v=79"></script>
+<script src="engine.js?v=79"></script>
+<script src="firebase-config.js?v=79"></script>
+<script src="online.js?v=79"></script>
+<script src="sound.js?v=79"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -889,7 +887,7 @@ function promptHTML(st) {
   if (mode === 'online') {
     const left = leftHTML()
     if (myPick !== null) return waitingHTML() + left
-    if (timeUp()) return `<span class="muted">⏱ Time's up, the AI is picking for you this turn.</span>` + left
+    if (timeUp()) return left                                       // the random-card popup explains it once it's played
     if (sel === null) return timerHTML() + `<span class="muted">Click a card to play it.</span>` + left
   }
   if (sel !== null) {
@@ -979,7 +977,7 @@ function renderGame(arrived = false) {
 // It fades out on its own (or click it); the game carries on underneath. The pick-by-pick
 // review is on the final screen.
 function showRoundSummary(res) {
-  document.querySelector('.toast')?.remove()
+  document.querySelector('.toast:not(.notice)')?.remove()
   const st = match.state(), s = match.summary(res.round)
   const gains = res.players.slice().sort((a, b) => b.total - a.total).map(x => {
     const p = st.players[x.seat]
@@ -991,18 +989,21 @@ function showRoundSummary(res) {
   box.innerHTML = `<h2>Round ${res.round} done</h2><div class="gains">${gains}</div>
     <div class="acc-line">Your accuracy <b style="color:${accColor(s.accuracy)}">${s.accuracy.toFixed(0)}%</b></div>`
   box.onclick = () => box.remove()
-  // centre it in the open play area: between the top of your table and your hand (what's on screen of it)
   document.body.appendChild(box)
-  const table = document.querySelector('.mine')?.getBoundingClientRect()
-  const hand = $('hand')?.getBoundingClientRect()
-  if (table) {
-    const top = Math.max(table.top, 0)
-    let bottom = Math.min(table.bottom, innerHeight)
-    if (hand && hand.top > top + box.offsetHeight) bottom = Math.min(bottom, hand.top)   // stop above the hand if it fits
-    Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: Math.max((top + bottom) / 2, top + box.offsetHeight / 2 + 8) + 'px' })
-  }
+  placeInPlayArea(box)
   setTimeout(() => box.classList.add('out'), 3600)
   setTimeout(() => box.remove(), 4200)
+}
+
+// centre a popup in the open play area: between the top of your table and your hand (what's on screen of it)
+function placeInPlayArea(box) {
+  const table = document.querySelector('.mine')?.getBoundingClientRect()
+  const hand = $('hand')?.getBoundingClientRect()
+  if (!table) return
+  const top = Math.max(table.top, 0)
+  let bottom = Math.min(table.bottom, innerHeight)
+  if (hand && hand.top > top + box.offsetHeight) bottom = Math.min(bottom, hand.top)   // stop above the hand if it fits
+  Object.assign(box.style, { left: table.left + table.width / 2 + 'px', top: Math.max((top + bottom) / 2, top + box.offsetHeight / 2 + 8) + 'px' })
 }
 
 // ---------------------------------------------------------------- final screen
@@ -1270,11 +1271,19 @@ function timeoutNotice(picks, thinking) {
     return s === match.mySeat ? `Time ran out, a random card was played for you: <b>${card}</b>`
                               : `${esc(match.seatName(s))}'s time ran out, a random card was played for them: <b>${card}</b>`
   }).join('<br>')
-  document.querySelector('.notice')?.remove()
-  const el = document.createElement('div')
-  el.className = 'notice'; el.innerHTML = '⏱ ' + msg
-  document.body.appendChild(el)
-  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 500) }, 3500)
+  // a small white popup in the same spot as the round popup (just above it if that's showing too)
+  setTimeout(() => {
+    document.querySelector('.notice')?.remove()
+    const el = document.createElement('div')
+    el.className = 'toast panel notice'; el.innerHTML = '⏱ ' + msg
+    el.onclick = () => el.remove()
+    document.body.appendChild(el)
+    placeInPlayArea(el)
+    const round = document.querySelector('.toast:not(.notice)')?.getBoundingClientRect()
+    if (round) el.style.top = round.top - 12 - el.offsetHeight / 2 + 'px'
+    setTimeout(() => el.classList.add('out'), 3600)
+    setTimeout(() => el.remove(), 4200)
+  }, 20)
 }
 
 function playOnline(cards) {
