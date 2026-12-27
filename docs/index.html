@@ -408,11 +408,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=68"></script>
-<script src="engine.js?v=68"></script>
-<script src="firebase-config.js?v=68"></script>
-<script src="online.js?v=68"></script>
-<script src="sound.js?v=68"></script>
+<script src="data.js?v=70"></script>
+<script src="engine.js?v=70"></script>
+<script src="firebase-config.js?v=70"></script>
+<script src="online.js?v=70"></script>
+<script src="sound.js?v=70"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -834,7 +834,9 @@ function animateHands() {
   if (newHand) {
     const from = newHand === 'pass' ? panelCentre((me - 1 + n) % n) : null
     newHand = null
-    document.querySelectorAll('#hand .card').forEach((card, i) => {
+    const cards = document.querySelectorAll('#hand .card')
+    animUntil = Date.now() + (from ? 300 : 120) + cards.length * 35 + 460
+    cards.forEach((card, i) => {
       const r = card.getBoundingClientRect()
       const start = from ? `translate(${from.x - (r.left + r.width / 2)}px, ${from.y - (r.top + r.height / 2)}px) scale(.25)` : 'translateX(180px)'
       card.style.position = 'relative'; card.style.zIndex = 80                     // fly in over everything
@@ -935,7 +937,16 @@ function tableHTML(st) {
     </section>`
 }
 
+// Online games redraw often (timer, presence, other players' picks). A redraw mid-animation would wipe the
+// cards that are still flying in, so ordinary redraws wait until the animation has finished.
+let animUntil = 0, redrawLater = null
 function renderGame(arrived = false) {
+  if (!arrived && Date.now() < animUntil && match && !match.game.done) {
+    clearTimeout(redrawLater)
+    redrawLater = setTimeout(() => renderGame(), animUntil - Date.now() + 20)
+    return
+  }
+  clearTimeout(redrawLater)
   const st = match.state(), n = st.n_players
   const order = Array.from({ length: n - 1 }, (_, k) => (st.you + k + 1) % n)   // the seats after you, in passing order
   const buttons = mode === 'online' ? '' : '<button class="btn small" onclick="startLocal()">New game</button>'
