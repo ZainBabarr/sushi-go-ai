@@ -80,10 +80,22 @@
   @keyframes belt { to { transform: translateX(-50%); } }
   .plate { width: 58px; height: 58px; border-radius: 50%; background: #fff; border: 3px solid var(--ink); display: grid; place-items: center;
            font-size: 28px; flex: none; box-shadow: inset 0 0 0 5px var(--c, #f6c3cf); }
-  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: min(820px, 100%); }
-  .menu .panel { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
-  .menu h2 { margin: 0; font-size: 24px; }
-  .menu p { margin: 0; color: var(--muted); font-size: 14px; }
+  /* one menu card: number of players first, then how you want to play */
+  .menu { width: min(540px, 100%); padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+  .mode { font-family: var(--head); font-weight: 700; font-size: 19px; color: var(--ink); border: 3px solid var(--ink); border-radius: 18px;
+          padding: 14px 10px 12px; cursor: pointer; box-shadow: 0 5px 0 var(--ink); transition: transform .1s, box-shadow .1s; }
+  .mode small { display: block; font-family: var(--body); font-weight: 400; font-size: 12px; margin-top: 4px; opacity: .8; }
+  .mode.ai { background: var(--yellow); }
+  .mode.friends { background: var(--teal); color: #fff; }
+  .mode:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+  .mode:active, .menu[data-tab="friends"] .mode.friends { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+  .pane { display: none; flex-direction: column; gap: 12px; border-top: 2px dashed var(--line); padding-top: 14px; margin-top: 4px; }
+  .menu[data-tab="friends"] [data-pane="friends"] { display: flex; }
+  .menu p { margin: 0; color: var(--muted); font-size: 14px; text-align: center; }
+  .menu .label { font-family: var(--head); font-weight: 600; font-size: 15px; }
+  .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .or::before, .or::after { content: ''; flex: 1; height: 2px; background: var(--line); }
   .counts { display: flex; gap: 8px; }
   .count { flex: 1; border: 3px solid var(--ink); border-radius: 14px; background: #fff; padding: 8px 0 6px; cursor: pointer;
            font-weight: 600; font-size: 20px; line-height: 1; }
@@ -333,7 +345,6 @@
   }
   @media (max-width: 960px) {
     body { overflow: auto; }
-    .menu { grid-template-columns: 1fr; }
     .game, .review { height: auto; min-height: 0; grid-template-columns: 1fr; }
     .opps { flex-wrap: wrap; }
     .opp { flex: 1 1 260px; }
@@ -394,11 +405,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=62"></script>
-<script src="engine.js?v=62"></script>
-<script src="firebase-config.js?v=62"></script>
-<script src="online.js?v=62"></script>
-<script src="sound.js?v=62"></script>
+<script src="data.js?v=65"></script>
+<script src="engine.js?v=65"></script>
+<script src="firebase-config.js?v=65"></script>
+<script src="online.js?v=65"></script>
+<script src="sound.js?v=65"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -419,7 +430,7 @@
 //              icon   name          colour     rule on the card
 const LOOK = {
   TEMPURA:       ['🍤', 'Tempura',     '#ffc6df', 'Pair = 5'],
-  SASHIMI:       ['🐟', 'Sashimi',     '#c6eeb0', '3 = 10'],
+  SASHIMI:       ['🐟', 'Sashimi',     '#c6eeb0', 'Three = 10'],
   DUMPLING:      ['🥟', 'Dumpling',    '#c8dbff', '1·3·6·10·15'],
   MAKI_1:        ['🍥', 'Maki ×1',     '#ffcdbd', 'Most rolls 6'],
   MAKI_2:        ['🍥', 'Maki ×2',     '#ffcdbd', 'Most rolls 6'],
@@ -428,8 +439,8 @@ const LOOK = {
   SALMON:        ['🍣', 'Salmon',      '#ffe58f', '2 pts'],
   SQUID:         ['🦑', 'Squid',       '#ffe58f', '3 pts'],
   PUDDING:       ['🍮', 'Pudding',     '#f6d7b5', 'End: most +6'],
-  WASABI:        ['🌿', 'Wasabi',      '#b6f0d8', 'Next nigiri ×3'],
-  CHOPSTICKS:    ['🥢', 'Chopsticks',  '#e2d3ff', 'Later: take 2'],
+  WASABI:        ['🌿', 'Wasabi',      '#b6f0d8', 'Next Nigiri ×3'],
+  CHOPSTICKS:    ['🥢', 'Chopsticks',  '#e2d3ff', 'Take 2 Later'],
   WASABI_EGG:    ['🍳', 'Egg',         '#b6f0d8', '3 pts', true],
   WASABI_SALMON: ['🍣', 'Salmon',      '#b6f0d8', '6 pts', true],
   WASABI_SQUID:  ['🦑', 'Squid',       '#b6f0d8', '9 pts', true],
@@ -606,16 +617,19 @@ function toggleGuide(open = !$('guide').classList.contains('open')) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('guide').classList.contains('open')) toggleGuide(false) })
 
 // ---------------------------------------------------------------- title screen
+let menuTab = 'ai'                                        // which side of the menu is showing
 function renderMenu() {
   mode = 'menu'; match = null; lastTurn = null; lastNew = {}; sel = null
   const joinCode = new URLSearchParams(location.search).get('room') || ''
+  if (joinCode) menuTab = 'friends'                       // came from an invite link
   const belt = BELT.concat(BELT, BELT, BELT, BELT, BELT)   // two identical halves, wide enough for big screens
    .map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
   const counts = [2, 3, 4, 5].filter(n => SushiGo.players.includes(n))
     .map(n => `<button class="count${n === players ? ' on' : ''}" data-n="${n}">${n}<small>players</small></button>`).join('')
   const online = net ? `
       <input class="field" id="name" placeholder="Your name" maxlength="16" value="${esc(myName)}">
-      <button class="btn teal" id="create">Create a room</button>
+      <button class="btn teal big" id="create">Create a ${players}-player room</button>
+      <div class="or">or join one</div>
       <div class="line"><input class="field" id="code" placeholder="Room code" maxlength="4" value="${esc(joinCode)}" style="text-transform:uppercase;letter-spacing:3px">
         <button class="btn" id="join">Join</button></div>
       <div class="error" id="err"></div>`
@@ -624,26 +638,31 @@ function renderMenu() {
     <h1 class="big-logo">Sushi <span class="go">Go!</span><span class="ai">AI</span></h1>
     <p class="tagline">The card-drafting game, against reinforcement-learning AIs.</p>
     <div class="belt"><div class="track">${belt}</div></div>
-    <div class="menu">
-      <section class="panel">
-        <h2>🍣 Play vs AI</h2>
-        <p>Every other seat is a trained AI. After the game, see how your picks compare to the AI's.</p>
-        <div class="counts">${counts}</div>
-        <button class="btn big" id="start" style="margin-top:auto">Start</button>
-      </section>
-      <section class="panel">
-        <h2>🎎 Play with friends</h2>
-        <p>Make a room and share the code. Any empty seats are filled with AIs.</p>
+    <section class="panel menu" data-tab="${menuTab}">
+      <div class="label">How many players?</div>
+      <div class="counts">${counts}</div>
+      <div class="modes">
+        <button class="mode ai" id="start">🍣 Play vs AI<small>Every other seat is a trained AI</small></button>
+        <button class="mode friends" id="friends">🎎 Play with friends<small>Make a room and share the code</small></button>
+      </div>
+      <div class="pane" data-pane="friends">
+        <p>Empty seats are filled with AIs. Joining a friend's room? Their room decides the number of players.</p>
         ${online}
-      </section>
-    </div>
+      </div>
+    </section>
     <div class="foot"><button class="btn white small" onclick="toggleGuide()">How to play</button> ${muteButton()}<br><br>
       Sushi Go! is a game by Phil Walker-Harding, published by Gamewright. Not affiliated.</div>
   </div>`
+  $('friends').onclick = () => {                           // opens / closes the room options below
+    menuTab = menuTab === 'friends' ? 'ai' : 'friends'
+    document.querySelector('.menu').dataset.tab = menuTab
+    if (menuTab === 'friends' && $('name')) $('name').focus()
+  }
   $('start').onclick = startLocal
   document.querySelectorAll('.count').forEach(b => b.onclick = () => {
     players = +b.dataset.n
     document.querySelectorAll('.count').forEach(x => x.classList.toggle('on', x === b))
+    if ($('create')) $('create').textContent = `Create a ${players}-player room`
   })
   if (net) {
     $('create').onclick = () => createRoom()
