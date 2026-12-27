@@ -407,11 +407,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=72"></script>
-<script src="engine.js?v=72"></script>
-<script src="firebase-config.js?v=72"></script>
-<script src="online.js?v=72"></script>
-<script src="sound.js?v=72"></script>
+<script src="data.js?v=73"></script>
+<script src="engine.js?v=73"></script>
+<script src="firebase-config.js?v=73"></script>
+<script src="online.js?v=73"></script>
+<script src="sound.js?v=73"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -496,7 +496,7 @@ const TURN_SECONDS = 25            // online: time to pick once someone has pick
 const HOST_GRACE = 2               // the host waits a little longer, so a last-second pick still counts
 
 let mode = 'menu'                  // menu | local | lobby | online | review | online-review
-let players = SushiGo.players.includes(4) ? 4 : SushiGo.players[0]   // chosen table size on the title screen
+let players = SushiGo.players.includes(2) ? 2 : SushiGo.players[0]   // chosen table size on the title screen (starts at 2)
 let myName = localStorage.getItem('sg_name') || ''
 
 // the game in progress
