@@ -383,11 +383,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=38"></script>
-<script src="engine.js?v=38"></script>
-<script src="firebase-config.js?v=38"></script>
-<script src="online.js?v=38"></script>
-<script src="sound.js?v=38"></script>
+<script src="data.js?v=39"></script>
+<script src="engine.js?v=39"></script>
+<script src="firebase-config.js?v=39"></script>
+<script src="online.js?v=39"></script>
+<script src="sound.js?v=39"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -645,6 +645,7 @@ function captureFly(cards) {
 
 function submit(cards) {
   sel = null
+  SushiSound.play('card')
   if (mode === 'online') return playOnline(cards)
   if (busy || match.game.done) return
   busy = true
