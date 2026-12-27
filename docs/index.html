@@ -208,6 +208,9 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
+  .notice { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 1001; background: var(--ink); color: #fff;
+            padding: 9px 16px; border-radius: 14px; font-size: 14px; text-align: center; max-width: 92vw; transition: opacity .5s; pointer-events: none; }
+  .notice b { color: var(--yellow); }
   .toast { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 1000;   /* always above flying cards */ padding: 18px 24px 20px;
            text-align: center; width: max-content; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
   .toast.out { opacity: 0; transition-duration: .3s; pointer-events: none; }
@@ -407,11 +410,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=74"></script>
-<script src="engine.js?v=74"></script>
-<script src="firebase-config.js?v=74"></script>
-<script src="online.js?v=74"></script>
-<script src="sound.js?v=74"></script>
+<script src="data.js?v=75"></script>
+<script src="engine.js?v=75"></script>
+<script src="firebase-config.js?v=75"></script>
+<script src="online.js?v=75"></script>
+<script src="sound.js?v=75"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -1256,6 +1259,22 @@ function enforceTimeout() {
   SushiOnline.Rooms.fillAI(net, roomCode, t, out, thinking)
 }
 
+// tells everyone in the room when someone's time ran out and a random card was played for them
+function timeoutNotice(picks, thinking) {
+  const late = Object.keys(thinking).map(Number).filter(s => thinking[s]?.auto && picks[s] !== undefined)
+  if (!late.length) return
+  const msg = late.map(s => {
+    const card = look(SushiGo.asCards(picks[s])[0])[1]
+    return s === match.mySeat ? `Time ran out, a random card was played for you: <b>${card}</b>`
+                              : `${esc(match.seatName(s))}'s time ran out, a random card was played for them: <b>${card}</b>`
+  }).join('<br>')
+  document.querySelector('.notice')?.remove()
+  const el = document.createElement('div')
+  el.className = 'notice'; el.innerHTML = '⏱ ' + msg
+  document.body.appendChild(el)
+  setTimeout(() => { el.style.opacity = 0; setTimeout(() => el.remove(), 500) }, 3500)
+}
+
 function playOnline(cards) {
   if (myPick !== null || match.game.done || timeUp()) return
   if (room?.picks?.[match.turn]?.[match.mySeat] !== undefined) return renderGame()   // already picked for you
@@ -1312,6 +1331,7 @@ function sync(data) {
     if (myPick !== null && !arrived) { flyFrom = captureFly(myPick); oldHand = captureHand(myPick) }
     const before = match.game.played.map(p => p.slice())
     showTurn(match.applyTurn(picks, thinking), before)
+    timeoutNotice(picks, thinking)
     myPick = null; sel = null; arrived = true
   }
 
