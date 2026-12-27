@@ -68,26 +68,31 @@
     tick: () => tone(1200, 0, 0.04, { type: 'square', gain: 0.18 }),
   }
 
-  // ---------------- background music: slow lo-fi chords, quiet bass, the odd soft note on top ----------------
-  const MUSIC_VOLUME = 0.05
-  const BAR = 4.8                                   // seconds per chord (about 50 beats a minute)
+  // ---------------- background music: light, happy lo-fi loop ----------------
+  // C - G - Am - F at about 86 beats a minute: soft chords, plucks on the off-beats, a bouncy bass,
+  // a quiet shaker and the odd playful note on top (random, so it doesn't repeat exactly).
+  const MUSIC_VOLUME = 0.08
+  const BEAT = 0.7, BAR = BEAT * 4
   const note = n => 440 * Math.pow(2, (n - 69) / 12)   // MIDI note number -> frequency
-  // Fmaj7 · Em7 · Dm7 · Cmaj7 (warm and a bit sleepy)
-  const CHORDS = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]]
+  const CHORDS = [                                       // [chord notes, bass root]
+    [[60, 64, 67, 72], 36],   // C
+    [[59, 62, 67, 71], 43],   // G
+    [[57, 60, 64, 69], 45],   // Am
+    [[57, 60, 65, 69], 41],   // F
+  ]
   const MELODY = [72, 74, 76, 79, 81, 84]           // C major pentatonic, upper octave
-  let music = null                                  // { gain, echo, next, bar, timer } while playing
+  let music = null                                  // { gain, out, echo, next, bar, timer } while playing
 
   function startMusic() {
     const a = audio(); if (!a || music) return
     const gain = a.createGain(), soft = a.createBiquadFilter()
-    soft.type = 'lowpass'; soft.frequency.value = 1400                      // round off the edges
-    // a gentle echo for the top notes
+    soft.type = 'lowpass'; soft.frequency.value = 2600                      // round off the edges
     const echo = a.createDelay(1), feedback = a.createGain(), echoOut = a.createGain()
-    echo.delayTime.value = 0.42; feedback.gain.value = 0.32; echoOut.gain.value = 0.35
+    echo.delayTime.value = BEAT * 0.75; feedback.gain.value = 0.3; echoOut.gain.value = 0.3
     echo.connect(feedback).connect(echo); echo.connect(echoOut).connect(soft)
     soft.connect(gain).connect(a.destination)
     gain.gain.setValueAtTime(0.0001, a.currentTime)
-    gain.gain.exponentialRampToValueAtTime(MUSIC_VOLUME, a.currentTime + 3)     // fade in
+    gain.gain.exponentialRampToValueAtTime(MUSIC_VOLUME, a.currentTime + 2.5)   // fade in
     music = { gain, out: soft, echo, next: a.currentTime + 0.1, bar: 0 }
     music.timer = setInterval(scheduleMusic, 250)
     scheduleMusic()
@@ -103,11 +108,11 @@
     setTimeout(() => m.gain.disconnect(), 1200)
   }
 
-  // a soft note into the music bus: slow fade in, hold, then fade out at the end
+  // one note into the music: fade in, hold, fade out at the end
   function pad(freq, t, length, level, type = 'triangle', into = music.out) {
     const osc = ctx.createOscillator(), amp = ctx.createGain()
     osc.type = type; osc.frequency.value = freq
-    const rise = Math.min(1.2, length / 3), fall = Math.min(1.5, length / 2)
+    const rise = Math.min(0.6, length / 4), fall = Math.min(1, length / 2)
     amp.gain.setValueAtTime(0.0001, t)
     amp.gain.exponentialRampToValueAtTime(level, t + rise)
     amp.gain.setValueAtTime(level, t + length - fall)
@@ -116,18 +121,47 @@
     osc.start(t); osc.stop(t + length + 0.05)
   }
 
+  // a short plucked note (quick start, quick fade)
+  function pluck(freq, t, length, level, type = 'triangle', into = music.out) {
+    const osc = ctx.createOscillator(), amp = ctx.createGain()
+    osc.type = type; osc.frequency.value = freq
+    amp.gain.setValueAtTime(0.0001, t)
+    amp.gain.exponentialRampToValueAtTime(level, t + 0.01)
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + length)
+    osc.connect(amp).connect(into)
+    osc.start(t); osc.stop(t + length + 0.05)
+  }
+
+  // a very quiet shaker tick (high noise, skips the softening filter)
+  let shaker = null
+  function shake(t, level) {
+    if (!shaker) {
+      shaker = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.05), ctx.sampleRate)
+      const d = shaker.getChannelData(0)
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+    }
+    const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), amp = ctx.createGain()
+    src.buffer = shaker; hp.type = 'highpass'; hp.frequency.value = 6000
+    amp.gain.setValueAtTime(level, t); amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.045)
+    src.connect(hp).connect(amp).connect(music.gain)
+    src.start(t); src.stop(t + 0.05)
+  }
+
   // keep about two seconds of music scheduled ahead
   function scheduleMusic() {
     if (!music) return
     while (music.next < ctx.currentTime + 2) {
-      const t = music.next, chord = CHORDS[music.bar % CHORDS.length]
-      chord.forEach((n, i) => pad(note(n), t + i * 0.06, BAR + 1.2, 0.18))           // the chord, lightly strummed
-      pad(note(chord[0] - 12), t, BAR + 0.6, 0.22, 'sine')                            // bass
-      for (let beat = 0; beat < 4; beat++) {                                          // the odd soft note on top
-        if (Math.random() < 0.3) {
+      const t = music.next, [chord, root] = CHORDS[music.bar % CHORDS.length]
+      chord.forEach(n => pad(note(n), t, BAR + 0.3, 0.025, 'sine'))                 // very soft chord underneath
+      ;[1.5, 3.5].forEach(b => chord.slice(1).forEach(n => pluck(note(n), t + b * BEAT, 0.35, 0.06)))   // off-beat plucks
+      pluck(note(root), t, BEAT * 1.6, 0.3, 'sine')                                  // bass: root…
+      pluck(note(root + 7), t + 2 * BEAT, BEAT * 1.2, 0.22, 'sine')                  // …and fifth
+      pluck(note(root + 12), t + 3.5 * BEAT, BEAT * 0.5, 0.14, 'sine')               // little pickup
+      for (let e = 0; e < 8; e++) shake(t + e * BEAT / 2, e % 2 ? 0.05 : 0.025)      // shaker on the 8ths
+      for (let e = 0; e < 8; e++) {                                                  // playful notes on top
+        if (Math.random() < 0.28) {
           const n = MELODY[Math.floor(Math.random() * MELODY.length)]
-          const at = t + beat * (BAR / 4) + (Math.random() < 0.5 ? 0 : BAR / 8)
-          pad(note(n), at, 1.6, 0.07, 'sine'); pad(note(n), at, 1.6, 0.05, 'sine', music.echo)
+          pluck(note(n), t + e * BEAT / 2, 0.6, 0.08, 'sine'); pluck(note(n), t + e * BEAT / 2, 0.6, 0.05, 'sine', music.echo)
         }
       }
       music.next += BAR; music.bar++
