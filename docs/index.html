@@ -407,11 +407,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=79"></script>
-<script src="engine.js?v=79"></script>
-<script src="firebase-config.js?v=79"></script>
-<script src="online.js?v=79"></script>
-<script src="sound.js?v=79"></script>
+<script src="data.js?v=80"></script>
+<script src="engine.js?v=80"></script>
+<script src="firebase-config.js?v=80"></script>
+<script src="online.js?v=80"></script>
+<script src="sound.js?v=80"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -587,6 +587,7 @@ function oppHTML(p, getsMyHand) {
   </section>`
 }
 
+let replaying = false                                      // true while a rejoin catches up on past turns
 let leavePresence = null                                    // clears your "connected" mark when you leave a room
 // leaving needs a confirm only mid-game with other people (solo, AI-only rooms and finished games don't)
 function canLeave() {
@@ -622,10 +623,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('guide')
 // "Create a 4-player room" (just "Create room" on phones, so the name box keeps its space)
 const createLabel = () => `Create <span class="wide">a ${players}-player </span>room`
 let menuTab = 'ai'                                        // which side of the menu is showing
+// the online game you left in the last 3 hours, if it hadn't finished
+function lastRoom() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sg_lastRoom'))
+    if (saved && Date.now() - saved.at < 3 * 3600e3) return saved.code
+  } catch (e) {}
+  return ''
+}
 function renderMenu() {
   mode = 'menu'; match = null; lastTurn = null; lastNew = {}; sel = null
-  const joinCode = new URLSearchParams(location.search).get('room') || ''
-  if (joinCode) menuTab = 'friends'                       // came from an invite link
+  const joinCode = new URLSearchParams(location.search).get('room') || lastRoom()
+  if (joinCode) menuTab = 'friends'                       // came from an invite link, or left a game that's still going
   const belt = BELT.concat(BELT, BELT, BELT, BELT, BELT)   // two identical halves, wide enough for big screens
    .map((e, i) => `<span class="plate" style="--c:${BELT_COLORS[i % BELT.length]}">${e}</span>`).join('')
   const counts = [2, 3, 4, 5].filter(n => SushiGo.players.includes(n))
@@ -676,6 +685,10 @@ function renderMenu() {
 
 function backToMenu() {
   hideRoundSummary()
+  // left an online game that's still going (e.g. clicked the logo by accident): keep its code for the menu
+  if (roomCode && match && mode.startsWith('online') && !match.game.done)
+    localStorage.setItem('sg_lastRoom', JSON.stringify({ code: roomCode, at: Date.now() }))
+  else localStorage.removeItem('sg_lastRoom')
   if (unsubscribe) unsubscribe()
   if (leavePresence) leavePresence()                       // others see you've left straight away
   leavePresence = null
@@ -739,7 +752,7 @@ function showTurn(res, before) {
   // a finished round: show its summary popup (not after the last round; the final screen covers it)
   if (res.round_end) {
     lastTurn = null; lastNew = {}; flyFrom = []
-    if (!match.game.done) setTimeout(() => showRoundSummary(res.round_end), 0)
+    if (!match.game.done && !replaying) setTimeout(() => showRoundSummary(res.round_end), 0)
     return
   }
   lastTurn = res.turn
@@ -1159,6 +1172,7 @@ function openRoom(code) {
   turnStart = {}; autoSent = {}; offlineSince = {}
   if (leavePresence) leavePresence()
   leavePresence = SushiOnline.Rooms.presence(net, code)
+  localStorage.removeItem('sg_lastRoom')                  // you're back in a room
   unsubscribe = net.on(`rooms/${code}`, data => sync(data))
 }
 
@@ -1314,6 +1328,7 @@ function sync(data) {
     Object.entries(seats).forEach(([s, v]) => { if (!v.ai && Number(s) !== mySeat) humans[s] = cleanName(v.name) })
     match = new SushiGo.Match({ n: room.n, seed: room.seed, mySeat, humans })
     matchSeed = room.seed
+    replaying = true                                   // catching up on turns played before you (re)joined
     mode = mode === 'online-review' ? mode : 'online'
   }
   Object.entries(seats).forEach(([s, v]) => {
@@ -1342,9 +1357,10 @@ function sync(data) {
     if (myPick !== null && !arrived) { flyFrom = captureFly(myPick); oldHand = captureHand(myPick) }
     const before = match.game.played.map(p => p.slice())
     showTurn(match.applyTurn(picks, thinking), before)
-    timeoutNotice(picks, thinking)
+    if (!replaying) timeoutNotice(picks, thinking)
     myPick = null; sel = null; arrived = true
   }
+  if (replaying) { replaying = false; newHand = null; oldHand = null; flyFrom = []; hideRoundSummary() }   // just show where things stand
 
 
   // the 25-second timer starts when the first pick of this turn arrives
