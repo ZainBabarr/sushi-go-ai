@@ -253,6 +253,7 @@
   .card.sm .ico { width: 30px; height: 30px; font-size: 17px; border: 0; }
   .card.sm .n { font-size: 9.5px; margin-top: 2px; letter-spacing: -.2px; white-space: nowrap; }
   .card.sm .cnt { top: -8px; right: -8px; min-width: 20px; height: 20px; font-size: 11px; }
+  .card .cnt ~ .wasabi, .card .wasabi:has(~ .cnt) { right: 16px; }   /* wasabi + count: leaf goes left of the count */
   .card.new { box-shadow: 0 0 0 3px var(--yellow); }
   .card.md { width: 100px; height: 128px; border-width: 3px; border-radius: 14px; padding-top: 12px; }
   .card.md .ico { width: 62px; height: 62px; font-size: 35px; border: 0; }
@@ -265,7 +266,7 @@
   .card.lg[disabled] { cursor: default; opacity: .45; }
   .card.lg.sel[disabled] { opacity: 1; cursor: default; }
   .card.lg.sel { transform: translateY(-16px); box-shadow: 0 16px 0 var(--ink), 0 0 0 4px var(--yellow); }
-  .card .wasabi { position: absolute; top: -8px; left: -8px; font-size: 13px; background: #b6f0d8; border: 2px solid var(--ink); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; }
+  .card .wasabi { position: absolute; top: -8px; right: -8px; font-size: 13px; background: #b6f0d8; border: 2px solid var(--ink); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; }
 
   /* ---------- review ---------- */
   .review { height: calc(100% - 58px); padding: 0 16px 14px; display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
@@ -393,11 +394,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=60"></script>
-<script src="engine.js?v=60"></script>
-<script src="firebase-config.js?v=60"></script>
-<script src="online.js?v=60"></script>
-<script src="sound.js?v=60"></script>
+<script src="data.js?v=62"></script>
+<script src="engine.js?v=62"></script>
+<script src="firebase-config.js?v=62"></script>
+<script src="online.js?v=62"></script>
+<script src="sound.js?v=62"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -432,6 +433,13 @@ const LOOK = {
   WASABI_EGG:    ['🍳', 'Egg',         '#b6f0d8', '3 pts', true],
   WASABI_SALMON: ['🍣', 'Salmon',      '#b6f0d8', '6 pts', true],
   WASABI_SQUID:  ['🦑', 'Squid',       '#b6f0d8', '9 pts', true],
+}
+// the rule printed on a hand card; maki and pudding get two lines (no pudding penalty with 2 players)
+function ruleOf(id, n) {
+  const name = SushiGo.cards[id]
+  if (name.startsWith('MAKI')) return ['1st = 6', '2nd = 3']
+  if (name === 'PUDDING') return n > 2 ? ['Most = 6', 'Least = −6'] : ['Most = 6']
+  return [look(id)[3]]
 }
 const GUIDE = [
   ['TEMPURA', 'Tempura', 'A pair scores 5. A lone tempura scores nothing.'],
@@ -875,9 +883,10 @@ function tableHTML(st) {
     if (!c) return ''
     const chosen = id === sel || mine.includes(id)
     const disabled = locked || (sel !== null && id === sel && c < 2)
+    const rule = ruleOf(id, n)
     return `<button class="card lg${chosen ? ' sel' : ''}" style="--c:${look(id)[2]}" data-id="${id}" ${disabled ? 'disabled' : ''}
-      title="${look(id)[1]}: ${look(id)[3]}"><span class="ico">${look(id)[0]}</span><span class="n">${look(id)[1]}</span>
-      <span class="r">${look(id)[3]}</span>${c > 1 ? `<span class="cnt">×${c}</span>` : ''}</button>`
+      title="${look(id)[1]}: ${rule.join(' · ')}"><span class="ico">${look(id)[0]}</span><span class="n">${look(id)[1]}</span>
+      <span class="r">${rule.join('<br>')}</span>${c > 1 ? `<span class="cnt">×${c}</span>` : ''}</button>`
   }).join('')
   const status = `<div class="status"><span class="chip gold">Round ${st.round} · Pick ${Math.min(pick, HAND[n])} of ${HAND[n]}</span>
     <span class="chip">↻ Your hand goes to ${esc(next.name)}</span></div>`
