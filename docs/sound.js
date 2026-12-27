@@ -4,7 +4,7 @@
 //   SushiSound.play('pass')   hands passed
 //   SushiSound.play('round')  round over       SushiSound.play('win') / ('lose')  game over
 //   SushiSound.play('tick')   online timer, last seconds
-// One volume slider controls everything (remembered in this browser). The effects are mixed
+// One sound on/off switch controls everything (remembered in this browser). The effects are mixed
 // quieter than the music. Browsers only allow sound after the first click, so nothing plays until then.
 ;(function () {
   let ctx = null, master = null
