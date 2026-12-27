@@ -12,7 +12,7 @@
   let volume = localStorage.getItem('sg_volume') !== null ? Number(localStorage.getItem('sg_volume'))
     : localStorage.getItem('sg_muted') === '1' ? 0 : 0.7
   const VOLUME = 0.05                               // effects: kept below the music
-  const OVERALL = 0.8                               // everything a bit quieter (-20%)
+  const OVERALL = 0.6                               // everything quieter (0.8, then another -25%)
 
   function audio() {
     if (!ctx) {
