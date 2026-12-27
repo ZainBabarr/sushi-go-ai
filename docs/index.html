@@ -207,8 +207,8 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
-  .seats .kick { margin-left: auto; border: 2px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; width: 28px; height: 28px;
-                 cursor: pointer; font-size: 13px; line-height: 1; flex: none; }
+  .seats .kick { margin-left: auto; border: 2px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 3px 12px;
+                 cursor: pointer; font-family: var(--head); font-weight: 600; font-size: 13px; flex: none; }
   .seats .kick:hover { border-color: var(--red); color: var(--red); }
   .room-pill { width: 100%; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); color: var(--ink); padding: 8px 14px;
                font-family: var(--head); font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
@@ -414,11 +414,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=83"></script>
-<script src="engine.js?v=83"></script>
-<script src="firebase-config.js?v=83"></script>
-<script src="online.js?v=83"></script>
-<script src="sound.js?v=83"></script>
+<script src="data.js?v=84"></script>
+<script src="engine.js?v=84"></script>
+<script src="firebase-config.js?v=84"></script>
+<script src="online.js?v=84"></script>
+<script src="sound.js?v=84"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -1208,7 +1208,7 @@ function renderLobby() {
   const slots = Array.from({ length: room.n }, (_, i) => people[i]
     ? `<div><span class="avatar${people[i][0] === net.uid ? ' me' : ''}">${esc(people[i][1].name[0].toUpperCase())}</span>
         ${esc(people[i][1].name)}${people[i][0] === net.uid ? ' (you)' : ''}${people[i][0] === room.host ? ' <span class="tagpill">host</span>' : ''}
-        ${room.host === net.uid && people[i][0] !== net.uid ? `<button class="kick" onclick="kick('${people[i][0]}')" title="Remove from the room">✕</button>` : ''}</div>`
+        ${room.host === net.uid && people[i][0] !== net.uid ? `<button class="kick" onclick="kick('${people[i][0]}')" title="Remove from the room">Kick</button>` : ''}</div>`
     : `<div class="open"><span class="avatar ai">🤖</span>Open seat · an AI plays if nobody joins</div>`).join('')
   const isHost = room.host === net.uid
   $('app').innerHTML = header('<button class="btn white small" onclick="backToMenu()">Leave room</button>') + `<div class="center-screen">
