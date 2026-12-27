@@ -19,4 +19,4 @@ Play the card game **Sushi Go!** in your browser against AI opponents trained wi
 
 ---
 
-Sushi Go! is a game by Phil Walker-Harding, published by Gamewright. This is a fan project and is not affiliated with them.
+Sushi Go! is a game by Phil Walker-Harding, published by Gamewright
