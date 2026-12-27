@@ -207,6 +207,10 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
+  .room-pill { width: 100%; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); color: var(--ink); padding: 8px 14px;
+               font-family: var(--head); font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
+  .room-pill b { color: var(--red); letter-spacing: 3px; margin-left: 6px; }
+  .room-pill:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--ink); }
   .toast.notice { padding: 12px 20px; font-size: 15px; z-index: 1001; }
   .toast { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 1000;   /* always above flying cards */ padding: 18px 24px 20px;
            text-align: center; width: max-content; max-width: min(560px, 92vw); cursor: pointer; animation: toast-in .25s ease-out; transition: opacity .5s ease; }
@@ -407,11 +411,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=80"></script>
-<script src="engine.js?v=80"></script>
-<script src="firebase-config.js?v=80"></script>
-<script src="online.js?v=80"></script>
-<script src="sound.js?v=80"></script>
+<script src="data.js?v=81"></script>
+<script src="engine.js?v=81"></script>
+<script src="firebase-config.js?v=81"></script>
+<script src="online.js?v=81"></script>
+<script src="sound.js?v=81"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -892,6 +896,7 @@ function sideHTML(st) {
         ${[0, 1, 2].map(r => `<td class="${r + 1 === now ? 'now' : ''}">${cell(r, p)}</td>`).join('')}
         <td>${p.puddings}</td><td class="total">${p.score}</td></tr>`).join('')}</table>
       <div class="tips" style="margin-top:6px">Highlighted = this round so far, counting maki as if the round ended now. Puddings score at the end of the game.</div></section>
+    ${mode.startsWith('online') && roomCode ? `<button class="room-pill" onclick="copyRoomLink(this)" title="Copy the invite link">Room code <b>${esc(roomCode)}</b></button>` : ''}
   </aside>`
 }
 
@@ -1179,6 +1184,14 @@ function openRoom(code) {
 function shareLink() {
   const params = new URLSearchParams(location.search); params.set('room', roomCode)
   return `${location.origin}${location.pathname}?${params}`
+}
+
+// the room code pill in a game: click to copy the invite link
+function copyRoomLink(btn) {
+  navigator.clipboard?.writeText(shareLink()).then(() => {
+    btn.innerHTML = 'Link copied ✓'
+    setTimeout(() => { btn.innerHTML = `Room code <b>${esc(roomCode)}</b>` }, 1500)
+  }).catch(() => {})
 }
 
 function renderLobby() {
