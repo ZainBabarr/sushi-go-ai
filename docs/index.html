@@ -409,11 +409,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=76"></script>
-<script src="engine.js?v=76"></script>
-<script src="firebase-config.js?v=76"></script>
-<script src="online.js?v=76"></script>
-<script src="sound.js?v=76"></script>
+<script src="data.js?v=77"></script>
+<script src="engine.js?v=77"></script>
+<script src="firebase-config.js?v=77"></script>
+<script src="online.js?v=77"></script>
+<script src="sound.js?v=77"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -677,8 +677,6 @@ function renderMenu() {
 }
 
 function backToMenu() {
-  // leaving an online game other people are still playing: check first (an AI can take your seat)
-  if (!canLeave() && !confirm('Leave this game? The others can let an AI take your seat, and you can rejoin with the room link.')) return
   hideRoundSummary()
   if (unsubscribe) unsubscribe()
   if (leavePresence) leavePresence()                       // others see you've left straight away
