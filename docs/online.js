@@ -192,6 +192,14 @@
       return t.update(`rooms/${code}`, values)
     },
 
+    // someone closed their tab in the waiting room: take them off the list (they can still join again),
+    // and hand the host role on if it was the host who went
+    dropFromLobby(t, code, uid, newHost) {
+      const values = { [`players/${uid}`]: null }
+      if (newHost) values.host = newHost
+      return t.update(`rooms/${code}`, values)
+    },
+
     // the host removes someone from the waiting room (and they can't join this room again)
     kick: (t, code, uid) => t.update(`rooms/${code}`, { [`players/${uid}`]: null, [`kicked/${uid}`]: true }),
 

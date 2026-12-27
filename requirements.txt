@@ -1,0 +1,5 @@
+gymnasium
+numpy
+sb3-contrib
+matplotlib
+pytest

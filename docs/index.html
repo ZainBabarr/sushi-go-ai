@@ -8,6 +8,18 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=2">
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
+<!-- link previews (Discord, iMessage, LinkedIn, X...): same card for the game and for room invites -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sushi Go! AI">
+<meta property="og:title" content="Sushi Go! AI">
+<meta property="og:description" content="Play the card game Sushi Go! against reinforcement-learning AIs, or online with friends.">
+<meta property="og:url" content="https://zainbabarr.github.io/sushi-go-ai/">
+<meta property="og:image" content="https://zainbabarr.github.io/sushi-go-ai/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sushi Go! AI logo above a conveyor belt of sushi plates">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e8453c">
 <style>
   /* fonts are hosted with the page (docs/fonts, SIL Open Font License) */
   @font-face { font-family: 'Fredoka'; font-weight: 500; font-display: swap; src: url(fonts/fredoka-latin-500-normal.woff2) format('woff2'); }
@@ -207,6 +219,7 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
+  .seats .gone { color: var(--muted); font-size: 13px; }
   .seats .kick { margin-left: auto; border: 2px solid var(--ink); background: var(--red); color: #fff; border-radius: 99px; padding: 3px 12px;
                  cursor: pointer; font-family: var(--head); font-weight: 600; font-size: 13px; flex: none; box-shadow: 0 2px 0 var(--ink); }
   .seats .kick:hover { background: var(--red-dark); }
@@ -414,11 +427,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=85"></script>
-<script src="engine.js?v=85"></script>
-<script src="firebase-config.js?v=85"></script>
-<script src="online.js?v=85"></script>
-<script src="sound.js?v=85"></script>
+<script src="data.js?v=86"></script>
+<script src="engine.js?v=86"></script>
+<script src="firebase-config.js?v=86"></script>
+<script src="online.js?v=86"></script>
+<script src="sound.js?v=86"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -1207,7 +1220,7 @@ function renderLobby() {
   const people = vals(room.players).sort((a, b) => a[1].joined - b[1].joined)
   const slots = Array.from({ length: room.n }, (_, i) => people[i]
     ? `<div><span class="avatar${people[i][0] === net.uid ? ' me' : ''}">${esc(people[i][1].name[0].toUpperCase())}</span>
-        ${esc(people[i][1].name)}${people[i][0] === net.uid ? ' (you)' : ''}${people[i][0] === room.host ? ' <span class="tagpill">host</span>' : ''}
+        ${esc(people[i][1].name)}${people[i][0] === net.uid ? ' (you)' : ''}${people[i][0] === room.host ? ' <span class="tagpill">host</span>' : ''}${room.online && !room.online[people[i][0]] ? ' <span class="gone">· disconnected</span>' : ''}
         ${room.host === net.uid && people[i][0] !== net.uid ? `<button class="kick" onclick="kick('${people[i][0]}')" title="Remove from the room">Kick</button>` : ''}</div>`
     : `<div class="open"><span class="avatar ai">🤖</span>Open seat · an AI plays if nobody joins</div>`).join('')
   const isHost = room.host === net.uid
@@ -1436,6 +1449,20 @@ setInterval(() => {
   if (key !== lastTick) { lastTick = key; renderGame() }
 }, 500)
 
+
+// waiting room: anyone disconnected for 10 seconds (closed the tab, lost signal) is taken off the list.
+// The host does this; if the host is the one who went, the next person still here takes over as host.
+const lobbyGone = {}                                          // uid -> when we noticed they disconnected
+setInterval(() => {
+  if (mode !== 'lobby' || !room || room.status !== 'lobby' || !room.online) return
+  const here = uid => !!room.online[uid]
+  const people = Object.entries(room.players || {}).sort((a, b) => a[1].joined - b[1].joined).map(([uid]) => uid)
+  people.forEach(uid => { if (here(uid)) delete lobbyGone[uid]; else lobbyGone[uid] = lobbyGone[uid] || Date.now() })
+  const gone = uid => !here(uid) && Date.now() - lobbyGone[uid] > 10000
+  const nextHost = people.find(here)
+  if (room.host === net.uid) people.filter(uid => uid !== net.uid && gone(uid)).forEach(uid => SushiOnline.Rooms.dropFromLobby(net, roomCode, uid))
+  else if (gone(room.host) && nextHost === net.uid) SushiOnline.Rooms.dropFromLobby(net, roomCode, room.host, net.uid)
+}, 1000)
 
 // ---------------------------------------------------------------- start-up
 ;(async () => {
