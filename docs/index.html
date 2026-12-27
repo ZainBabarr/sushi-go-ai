@@ -254,10 +254,10 @@
   .card.md { width: 100px; height: 128px; border-width: 3px; border-radius: 14px; padding-top: 12px; }
   .card.md .ico { width: 62px; height: 62px; font-size: 35px; border: 0; }
   .card.md .n { font-size: 16px; margin-top: 8px; white-space: nowrap; letter-spacing: -.2px; }
-  .card.lg { width: 124px; height: 168px; padding-top: 14px; cursor: pointer; box-shadow: 0 6px 0 var(--ink); border-radius: 16px; transition: transform .12s ease, box-shadow .12s ease; }
-  .card.lg .ico { width: 70px; height: 70px; font-size: 40px; }
-  .card.lg .n { font-size: 19px; margin-top: 9px; }
-  .card.lg .r { font-size: 13px; margin-top: 5px; padding: 0 6px; }
+  .card.lg { width: 104px; height: 142px; padding-top: 11px; cursor: pointer; box-shadow: 0 6px 0 var(--ink); border-radius: 16px; transition: transform .12s ease, box-shadow .12s ease; }
+  .card.lg .ico { width: 58px; height: 58px; font-size: 33px; }
+  .card.lg .n { font-size: 16px; margin-top: 7px; }
+  .card.lg .r { font-size: 11.5px; margin-top: 3px; padding: 0 5px; }
   .card.lg:hover:not([disabled]) { transform: translateY(-8px) rotate(-2deg); box-shadow: 0 12px 0 var(--ink); }
   .card.lg[disabled] { cursor: default; opacity: .45; }
   .card.lg.sel[disabled] { opacity: 1; cursor: default; }
@@ -333,9 +333,6 @@
     .game, .review { height: auto; grid-template-columns: 1fr; }
     .opps { flex-wrap: wrap; }
     .opp { flex: 1 1 260px; }
-    .card.lg { width: 84px; height: 116px; padding-top: 8px; }
-    .card.lg .ico { width: 46px; height: 46px; font-size: 26px; }
-    .card.lg .n { font-size: 14px; } .card.lg .r { font-size: 11px; }
     .stage-body { grid-template-columns: 1fr; }
     .mine { grid-template-columns: 1fr auto; grid-template-rows: auto auto auto; }   /* you + stats | round points, then the table, then the hand */
     .mine .info { grid-column: 1; grid-row: 1; flex-direction: row; flex-wrap: wrap; align-items: center; }
@@ -375,11 +372,7 @@
     .prompt { gap: 8px; text-align: center; font-size: 14px; margin-top: 6px; }
     .prompt .chop-hint, .prompt .muted { flex-basis: 100%; }
     .hand, .mine .hand { gap: 8px; padding-top: 12px; }
-    .card.lg { width: 72px; height: 100px; padding-top: 8px; border-radius: 12px; box-shadow: 0 4px 0 var(--ink); }
-    .card.lg .ico { width: 42px; height: 42px; font-size: 23px; }
-    .card.lg .n { font-size: 12.5px; margin-top: 5px; }
-    .card.lg .r { font-size: 9.5px; margin-top: 2px; }
-    .card.lg:hover:not([disabled]) { transform: none; box-shadow: 0 4px 0 var(--ink); }
+    .card.lg:hover:not([disabled]) { transform: none; box-shadow: 0 6px 0 var(--ink); }
     .card.lg.sel { transform: translateY(-10px); }
     .card .cnt { top: -8px; right: -8px; min-width: 20px; height: 20px; font-size: 11px; }
     /* end-of-round and final screen buttons: centred, full width */
@@ -397,11 +390,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=56"></script>
-<script src="engine.js?v=56"></script>
-<script src="firebase-config.js?v=56"></script>
-<script src="online.js?v=56"></script>
-<script src="sound.js?v=56"></script>
+<script src="data.js?v=57"></script>
+<script src="engine.js?v=57"></script>
+<script src="firebase-config.js?v=57"></script>
+<script src="online.js?v=57"></script>
+<script src="sound.js?v=57"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -535,7 +528,7 @@ function pickLine(seat) {
   const p = (opts.find(o => o.card === cards[0]) || { p: 0 }).p
   const alts = opts.filter(o => o.card !== cards[0] && o.p >= 0.01).sort((a, b) => b.p - a.p).slice(0, 2)
     .map(o => `${look(o.card)[1]} ${Math.round(o.p * 100)}%`).join(', ')
-  return `<div class="pick">${took} · ${Math.round(p * 100)}% sure${alts ? `<div class="alts">also considered ${alts}</div>` : ''}</div>`
+  return `<div class="pick">${took} · ${Math.round(p * 100)}% sure${alts ? ` · <span class="alts">also considered ${alts}</span>` : ''}</div>`
 }
 
 function whoHTML(p, extra = '', subExtra = '') {
