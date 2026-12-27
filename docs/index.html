@@ -156,7 +156,9 @@
   /* your table: status strip, played cards, prompt, hand */
   .mine { flex: 1; min-height: 0; padding: 14px 18px 16px; border-radius: 22px; background: #fff3d6;
           display: grid; grid-template-columns: 170px 1fr 150px; grid-template-rows: auto 1fr; gap: 16px; }
-  .mine .hand { grid-column: 1 / -1; align-self: end; padding-top: 14px; }     /* your hand: full width, at the bottom of the table */
+  /* the prompt sits right above your hand, both at the bottom of the table across its full width */
+  .mine .bottom { grid-column: 1 / -1; align-self: end; display: flex; flex-direction: column; gap: 4px; }
+  .mine .hand { padding-top: 14px; }
   .mine .info { display: flex; flex-direction: column; gap: 10px; }
   .mine .info .who { margin-bottom: 4px; }
   .stat { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--ink); border-radius: 14px; padding: 6px 12px; }
@@ -391,11 +393,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=59"></script>
-<script src="engine.js?v=59"></script>
-<script src="firebase-config.js?v=59"></script>
-<script src="online.js?v=59"></script>
-<script src="sound.js?v=59"></script>
+<script src="data.js?v=60"></script>
+<script src="engine.js?v=60"></script>
+<script src="firebase-config.js?v=60"></script>
+<script src="online.js?v=60"></script>
+<script src="sound.js?v=60"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -891,11 +893,13 @@ function tableHTML(st) {
       <div class="centre">
         ${status}
         ${playedRow(me.played, 'md', { id: 'myrow' })}
-        <div class="prompt">${promptHTML(st)}</div>
       </div>
       <div class="roundpts"><div class="label">This round</div><div class="num">${me.live ?? me.round_points}</div><div class="label">points</div>
         <div class="tot">Total <b>${me.score}</b></div></div>
-      <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
+      <div class="bottom">
+        <div class="prompt">${promptHTML(st)}</div>
+        <div class="hand" id="hand">${hand || '<span class="empty">No cards left</span>'}</div>
+      </div>
     </section>`
 }
 
