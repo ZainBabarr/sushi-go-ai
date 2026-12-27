@@ -57,7 +57,6 @@
   .logo { font-family: var(--head); font-weight: 700; font-size: 28px; color: #fff; letter-spacing: .5px; cursor: pointer;
           -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); user-select: none; }
   .logo .go { color: var(--yellow); }
-  .logo.locked { cursor: default; }
 
   header .btns { display: flex; gap: 10px; }
 
@@ -410,11 +409,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=75"></script>
-<script src="engine.js?v=75"></script>
-<script src="firebase-config.js?v=75"></script>
-<script src="online.js?v=75"></script>
-<script src="sound.js?v=75"></script>
+<script src="data.js?v=76"></script>
+<script src="engine.js?v=76"></script>
+<script src="firebase-config.js?v=76"></script>
+<script src="online.js?v=76"></script>
+<script src="sound.js?v=76"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -590,7 +589,8 @@ function oppHTML(p, getsMyHand) {
   </section>`
 }
 
-// in an online game with other people you can't leave mid-game (solo, AI-only rooms and finished games are fine)
+let leavePresence = null                                    // clears your "connected" mark when you leave a room
+// leaving needs a confirm only mid-game with other people (solo, AI-only rooms and finished games don't)
 function canLeave() {
   if (!match || !mode.startsWith('online')) return true
   return match.game.done || Object.keys(match.humans).length <= 1
@@ -601,10 +601,9 @@ function toggleMute() {
   SushiSound.setVolume(SushiSound.volume > 0 ? 0 : 0.7)
   document.querySelectorAll('.vol-btn').forEach(b => { b.textContent = SushiSound.volume > 0 ? '🔊' : '🔇' })
 }
-// the logo is the way back to the menu; it's locked in online games with people
+// the logo is always the way back to the menu
 function header(buttons) {
-  const home = canLeave()
-  return `<header><div class="logo${home ? '' : ' locked'}" ${home ? 'onclick="backToMenu()" title="Back to the menu"' : ''}>Sushi <span class="go">Go!</span> AI</div>
+  return `<header><div class="logo" onclick="backToMenu()" title="Back to the menu">Sushi <span class="go">Go!</span> AI</div>
     <div class="btns">${muteButton()}${buttons}<button class="btn white small" onclick="toggleGuide()">Card guide</button></div></header>`
 }
 
@@ -678,8 +677,12 @@ function renderMenu() {
 }
 
 function backToMenu() {
+  // leaving an online game other people are still playing: check first (an AI can take your seat)
+  if (!canLeave() && !confirm('Leave this game? The others can let an AI take your seat, and you can rejoin with the room link.')) return
   hideRoundSummary()
   if (unsubscribe) unsubscribe()
+  if (leavePresence) leavePresence()                       // others see you've left straight away
+  leavePresence = null
   unsubscribe = null; roomCode = null; room = null; myPick = null
   history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).has('local') ? '?local=1' : ''))
   renderMenu()
@@ -1155,7 +1158,8 @@ function openRoom(code) {
   history.replaceState(null, '', `${location.pathname}?${params}`)
   if (unsubscribe) unsubscribe()
   turnStart = {}; autoSent = {}; offlineSince = {}
-  SushiOnline.Rooms.presence(net, code)
+  if (leavePresence) leavePresence()
+  leavePresence = SushiOnline.Rooms.presence(net, code)
   unsubscribe = net.on(`rooms/${code}`, data => sync(data))
 }
 

@@ -35,12 +35,14 @@
     push(path, value) { return this.db.push(this.ref(path), value) }
     on(path, callback) { return this.db.onValue(this.ref(path), snap => callback(snap.val())) }
     presence(path) {
-      // true while connected; Firebase deletes it on disconnect, and we set it again on reconnect
+      // true while connected; Firebase deletes it on disconnect, and we set it again on reconnect.
+      // Returns a function that clears it straight away (for leaving a room on purpose).
       const mark = this.ref(path)
-      this.db.onValue(this.ref('.info/connected'), snap => {
+      const stop = this.db.onValue(this.ref('.info/connected'), snap => {
         if (!snap.val()) return
         this.db.onDisconnect(mark).remove().then(() => this.db.set(mark, true))
       })
+      return () => { stop(); this.db.onDisconnect(mark).cancel(); return this.db.remove(mark) }
     }
   }
 
@@ -108,7 +110,9 @@
     presence(path) {
       // best effort for testing: drop the mark when the tab closes
       this.set(path, true)
-      window.addEventListener('pagehide', () => { localStorage.removeItem(`sg:${path}`); this.channel.postMessage('changed') })
+      const drop = () => { localStorage.removeItem(`sg:${path}`); this.channel.postMessage('changed'); this.changed() }
+      window.addEventListener('pagehide', drop)
+      return () => { window.removeEventListener('pagehide', drop); drop() }
     }
     on(path, callback) {
       const fn = () => callback(this.read(path))
