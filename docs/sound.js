@@ -77,7 +77,7 @@
   // ---------------- background music: light, happy lo-fi loop ----------------
   // C - G - Am - F at about 86 beats a minute: soft chords, plucks on the off-beats, a bouncy bass
   // and the odd playful note on top (random, so it doesn't repeat exactly).
-  const MUSIC_VOLUME = 0.08
+  const MUSIC_VOLUME = 0.068                            // 15% under the old 0.08
   const BEAT = 0.7, BAR = BEAT * 4
   const note = n => 440 * Math.pow(2, (n - 69) / 12)   // MIDI note number -> frequency
   const CHORDS = [                                       // [chord notes, bass root]
