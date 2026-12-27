@@ -1,6 +1,5 @@
 // Little sound effects, made in the browser with the Web Audio API (no audio files to download).
-//   SushiSound.play('card')   card played      SushiSound.play('pass')  hands passed
-//   SushiSound.play('pick')   chopsticks: first card chosen
+//   SushiSound.play('pass')   hands passed
 //   SushiSound.play('round')  round over       SushiSound.play('win') / ('lose')  game over
 //   SushiSound.play('tick')   online timer, last seconds
 // Muting is remembered in this browser. Browsers only allow sound after the first click,
@@ -55,8 +54,6 @@
   }
 
   const SOUNDS = {
-    card: () => { noise(0, 0.07, { from: 3200, to: 1400, q: 0.8, gain: 1.4 }); tone(520, 0.01, 0.06, { type: 'triangle', gain: 0.35 }) },
-    pick: () => tone(660, 0, 0.08, { type: 'triangle', gain: 0.5 }),
     pass: () => noise(0, 0.28, { from: 500, to: 2600, q: 0.6, gain: 0.7 }),
     round: () => { tone(659, 0, 0.35, { gain: 0.6 }); tone(880, 0.12, 0.5, { gain: 0.6 }) },
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, i === 3 ? 0.6 : 0.22, { type: 'triangle', gain: 0.7 })),
@@ -67,7 +64,7 @@
   window.SushiSound = {
     play(name) { if (!muted && SOUNDS[name]) try { SOUNDS[name]() } catch (e) { /* no sound is fine */ } },
     get muted() { return muted },
-    toggle() { muted = !muted; localStorage.setItem('sg_muted', muted ? '1' : '0'); if (!muted) SushiSound.play('pick'); return muted },
+    toggle() { muted = !muted; localStorage.setItem('sg_muted', muted ? '1' : '0'); return muted },
   }
   // unlock audio on the first click anywhere (browser rule)
   document.addEventListener('pointerdown', () => { if (!muted) audio() }, { once: true })

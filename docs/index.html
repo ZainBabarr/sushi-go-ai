@@ -57,14 +57,7 @@
   .logo { font-family: var(--head); font-weight: 700; font-size: 28px; color: #fff; letter-spacing: .5px; cursor: pointer;
           -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; text-shadow: 0 3px 0 var(--ink); user-select: none; }
   .logo .go { color: var(--yellow); }
-  .logo { display: flex; align-items: center; }
   .logo.locked { cursor: default; }
-  .logo .home-hint { font-family: var(--body); font-weight: 800; font-size: 13px; color: var(--ink); -webkit-text-stroke: 0; text-shadow: none;
-                     background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 1px 10px; margin-left: 12px;
-                     opacity: 0; transform: translateX(-6px); transition: opacity .15s, transform .15s; letter-spacing: 0; }
-  .logo:hover .home-hint { opacity: 1; transform: none; }
-  .logo.locked .home-hint { display: none; }
-  @media (hover: none) { .logo .home-hint { opacity: 1; transform: none; } }   /* phones can't hover: always show it */
 
   header .btns { display: flex; gap: 10px; }
 
@@ -336,10 +329,10 @@
     .mine { grid-template-columns: 1fr; }
     .mine .info { flex-direction: row; flex-wrap: wrap; }
     .card.md { width: 64px; height: 82px; } .card.md .ico { width: 38px; height: 38px; font-size: 21px; } .card.md .n { font-size: 11px; }
-    header { height: auto; padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
-    .logo { font-size: 22px; }
-    header .btns { gap: 6px; }
-    header .btn.small { font-size: 13px; padding: 4px 10px; }
+    header { height: 52px; padding: 0 10px; gap: 8px; }                   /* logo and buttons on one line */
+    .logo { font-size: 19px; white-space: nowrap; -webkit-text-stroke-width: 1.5px; }
+    header .btns { gap: 5px; flex-wrap: nowrap; }
+    header .btn.small { font-size: 12px; padding: 3px 9px; white-space: nowrap; box-shadow: 0 2px 0 var(--ink); }
     .side .tips:last-child { display: none; }
   }
   /* phones: your table becomes a compact header row (you, puddings, chopsticks, round points) above the cards */
@@ -390,11 +383,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=37"></script>
-<script src="engine.js?v=37"></script>
-<script src="firebase-config.js?v=37"></script>
-<script src="online.js?v=37"></script>
-<script src="sound.js?v=37"></script>
+<script src="data.js?v=38"></script>
+<script src="engine.js?v=38"></script>
+<script src="firebase-config.js?v=38"></script>
+<script src="online.js?v=38"></script>
+<script src="sound.js?v=38"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -561,12 +554,11 @@ function canLeave() {
 const muteButton = (cls = '') => `<button class="btn white small ${cls}" onclick="this.textContent = SushiSound.toggle() ? '🔇' : '🔊'"
   title="Sound on/off">${SushiSound.muted ? '🔇' : '🔊'}</button>`
 
-// the logo is the way back to the menu (it says so on hover); it's locked in online games with people
+// the logo is the way back to the menu; it's locked in online games with people
 function header(buttons) {
   const home = canLeave()
-  return `<header><div class="logo${home ? '' : ' locked'}" ${home ? 'onclick="backToMenu()" title="Back to the menu"' : ''}><span>Sushi <span class="go">Go!</span> AI</span>
-    <span class="home-hint">← Menu</span></div><div class="btns">${buttons}${muteButton()}
-    <button class="btn white small" onclick="toggleGuide()">Card guide</button></div></header>`
+  return `<header><div class="logo${home ? '' : ' locked'}" ${home ? 'onclick="backToMenu()" title="Back to the menu"' : ''}>Sushi <span class="go">Go!</span> AI</div>
+    <div class="btns">${muteButton()}${buttons}<button class="btn white small" onclick="toggleGuide()">Card guide</button></div></header>`
 }
 
 function toggleGuide(open = !$('guide').classList.contains('open')) {
@@ -653,7 +645,6 @@ function captureFly(cards) {
 
 function submit(cards) {
   sel = null
-  SushiSound.play('card')
   if (mode === 'online') return playOnline(cards)
   if (busy || match.game.done) return
   busy = true
@@ -680,7 +671,7 @@ document.addEventListener('click', e => { if (e.target.closest('button')) hideRo
 function clickCard(id) {
   const g = match.game, me = match.mySeat
   if (!g.canUseChopsticks(me)) return submit([id])
-  if (sel === null) { sel = id; SushiSound.play('pick'); return renderGame() }   // ask: second card?
+  if (sel === null) { sel = id; return renderGame() }               // ask: second card?
   if (id === sel && g.hands[me][id] < 2) return
   submit([sel, id])
 }
