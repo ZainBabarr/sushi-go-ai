@@ -175,6 +175,7 @@
     async join(t, code, name) {
       const room = await t.get(`rooms/${code}`)
       if (!room) throw new Error(`No room called ${code}.`)
+      if (room.kicked && room.kicked[t.uid]) throw new Error('The host removed you from this room.')
       if (room.players && room.players[t.uid]) return room           // already in it
       if (room.status === 'playing') return Rooms.takeAISeat(t, code, room, name)
       if (room.status !== 'lobby') throw new Error('That game has already finished.')
@@ -182,6 +183,17 @@
       await t.set(`rooms/${code}/players/${t.uid}`, { name, joined: Date.now() })
       return room
     },
+
+    // leaving the waiting room: you're taken off the list; if you were the host, the next person to join takes over
+    leaveLobby(t, code, room) {
+      const others = Object.entries(room.players || {}).filter(([uid]) => uid !== t.uid).sort((a, b) => a[1].joined - b[1].joined)
+      const values = { [`players/${t.uid}`]: null }
+      if (room.host === t.uid && others.length) values.host = others[0][0]
+      return t.update(`rooms/${code}`, values)
+    },
+
+    // the host removes someone from the waiting room (and they can't join this room again)
+    kick: (t, code, uid) => t.update(`rooms/${code}`, { [`players/${uid}`]: null, [`kicked/${uid}`]: true }),
 
     // joining a game already under way: take a seat that started as an AI (never one a player left,
     // which keeps its owner's uid so they can come back). The AI's earlier picks stay; you carry on from here.

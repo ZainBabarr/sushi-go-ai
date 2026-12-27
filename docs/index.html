@@ -207,6 +207,9 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
+  .seats .kick { margin-left: auto; border: 2px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; width: 28px; height: 28px;
+                 cursor: pointer; font-size: 13px; line-height: 1; flex: none; }
+  .seats .kick:hover { border-color: var(--red); color: var(--red); }
   .room-pill { width: 100%; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); color: var(--ink); padding: 8px 14px;
                font-family: var(--head); font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
   .room-pill b { color: var(--red); letter-spacing: 3px; margin-left: 6px; }
@@ -411,11 +414,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=82"></script>
-<script src="engine.js?v=82"></script>
-<script src="firebase-config.js?v=82"></script>
-<script src="online.js?v=82"></script>
-<script src="sound.js?v=82"></script>
+<script src="data.js?v=83"></script>
+<script src="engine.js?v=83"></script>
+<script src="firebase-config.js?v=83"></script>
+<script src="online.js?v=83"></script>
+<script src="sound.js?v=83"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
@@ -689,11 +692,13 @@ function renderMenu() {
 
 function backToMenu() {
   hideRoundSummary()
+  if (unsubscribe) unsubscribe()                           // stop listening first, so our own leaving doesn't echo back
+  unsubscribe = null
+  if (mode === 'lobby' && room && roomCode && room.players?.[net.uid]) SushiOnline.Rooms.leaveLobby(net, roomCode, room)   // off the list for everyone
   // left an online game that's still going (e.g. clicked the logo by accident): keep its code for the menu
   if (roomCode && match && mode.startsWith('online') && !match.game.done)
     localStorage.setItem('sg_lastRoom', JSON.stringify({ code: roomCode, at: Date.now() }))
   else localStorage.removeItem('sg_lastRoom')
-  if (unsubscribe) unsubscribe()
   if (leavePresence) leavePresence()                       // others see you've left straight away
   leavePresence = null
   unsubscribe = null; roomCode = null; room = null; myPick = null
@@ -1195,12 +1200,15 @@ function copyRoomLink(btn) {
   }).catch(() => {})
 }
 
+function kick(uid) { SushiOnline.Rooms.kick(net, roomCode, uid) }
+
 function renderLobby() {
   mode = 'lobby'
   const people = vals(room.players).sort((a, b) => a[1].joined - b[1].joined)
   const slots = Array.from({ length: room.n }, (_, i) => people[i]
     ? `<div><span class="avatar${people[i][0] === net.uid ? ' me' : ''}">${esc(people[i][1].name[0].toUpperCase())}</span>
-        ${esc(people[i][1].name)}${people[i][0] === net.uid ? ' (you)' : ''}${people[i][0] === room.host ? ' <span class="tagpill">host</span>' : ''}</div>`
+        ${esc(people[i][1].name)}${people[i][0] === net.uid ? ' (you)' : ''}${people[i][0] === room.host ? ' <span class="tagpill">host</span>' : ''}
+        ${room.host === net.uid && people[i][0] !== net.uid ? `<button class="kick" onclick="kick('${people[i][0]}')" title="Remove from the room">✕</button>` : ''}</div>`
     : `<div class="open"><span class="avatar ai">🤖</span>Open seat · an AI plays if nobody joins</div>`).join('')
   const isHost = room.host === net.uid
   $('app').innerHTML = header('<button class="btn white small" onclick="backToMenu()">Leave room</button>') + `<div class="center-screen">
@@ -1328,7 +1336,16 @@ function playOnline(cards) {
 function sync(data) {
   room = data
   if (!room) { alert('This room no longer exists.'); return backToMenu() }
-  if (room.status === 'lobby') return renderLobby()
+  if (room.status === 'lobby') {
+    if (!room.players?.[net.uid]) {                         // the host removed you
+      const kicked = room.kicked?.[net.uid]
+      menuTab = 'friends'
+      backToMenu()
+      if (kicked) setError('The host removed you from the room.')
+      return
+    }
+    return renderLobby()
+  }
 
   const seats = Object.fromEntries(vals(room.seats).map(([s, v]) => [Number(s), v]))
   if (match && room.seed !== matchSeed) {             // a rematch started: begin the new game from scratch
