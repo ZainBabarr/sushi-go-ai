@@ -207,9 +207,9 @@
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* round summary popup */
-  .seats .kick { margin-left: auto; border: 2px solid var(--line); background: #fff; color: var(--muted); border-radius: 99px; padding: 3px 12px;
-                 cursor: pointer; font-family: var(--head); font-weight: 600; font-size: 13px; flex: none; }
-  .seats .kick:hover { border-color: var(--red); color: var(--red); }
+  .seats .kick { margin-left: auto; border: 2px solid var(--ink); background: var(--red); color: #fff; border-radius: 99px; padding: 3px 12px;
+                 cursor: pointer; font-family: var(--head); font-weight: 600; font-size: 13px; flex: none; box-shadow: 0 2px 0 var(--ink); }
+  .seats .kick:hover { background: var(--red-dark); }
   .room-pill { width: 100%; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); color: var(--ink); padding: 8px 14px;
                font-family: var(--head); font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); }
   .room-pill b { color: var(--red); letter-spacing: 3px; margin-left: 6px; }
@@ -414,11 +414,11 @@
   <aside class="guide" id="guide"></aside>
 
 <!-- ?v= makes browsers fetch new copies after an update (bump it when these files change) -->
-<script src="data.js?v=84"></script>
-<script src="engine.js?v=84"></script>
-<script src="firebase-config.js?v=84"></script>
-<script src="online.js?v=84"></script>
-<script src="sound.js?v=84"></script>
+<script src="data.js?v=85"></script>
+<script src="engine.js?v=85"></script>
+<script src="firebase-config.js?v=85"></script>
+<script src="online.js?v=85"></script>
+<script src="sound.js?v=85"></script>
 <script>
 // The page: title screen, solo games, online rooms, round reviews.
 //   engine.js  the game rules + the AI (same as the Python version)
