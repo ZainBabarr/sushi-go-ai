@@ -12,6 +12,7 @@
   let volume = localStorage.getItem('sg_volume') !== null ? Number(localStorage.getItem('sg_volume'))
     : localStorage.getItem('sg_muted') === '1' ? 0 : 0.7
   const VOLUME = 0.05                               // effects: kept below the music
+  const OVERALL = 0.8                               // everything a bit quieter (-20%)
 
   function audio() {
     if (!ctx) {
@@ -19,7 +20,7 @@
       if (!AC) return null
       ctx = new AC()
       master = ctx.createGain()                     // every sound goes through this (the volume slider)
-      master.gain.value = volume
+      master.gain.value = volume * OVERALL
       master.connect(ctx.destination)
     }
     if (ctx.state === 'suspended') ctx.resume()
@@ -179,7 +180,7 @@
     setVolume(v) {
       volume = Math.max(0, Math.min(1, v))
       localStorage.setItem('sg_volume', String(volume))
-      if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.05)
+      if (master) master.gain.setTargetAtTime(volume * OVERALL, ctx.currentTime, 0.05)
       volume > 0 ? startMusic() : stopMusic()        // no music running at all when it's off
     },
   }
